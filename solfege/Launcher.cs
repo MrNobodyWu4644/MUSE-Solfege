@@ -8,7 +8,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("拾谱 · 合唱视唱练耳")]
 [assembly: AssemblyProduct("拾谱 MUSE")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
 class Launcher {
     public static readonly string Folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"solfege");
     public static readonly string Runtime=Path.Combine(Folder,"runtime");
@@ -37,7 +37,7 @@ class PracticeWindow : Form {
     [DllImport("user32.dll")] static extern int GetDoubleClickTime();
     long lastDrag;
     public PracticeWindow(){
-        Text="拾谱 · 合唱视唱练耳 2.2";
+        Text="拾谱 · 合唱视唱练耳 2.3";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.None;
         StartPosition=FormStartPosition.CenterScreen;

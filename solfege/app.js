@@ -32,7 +32,7 @@ function stats(){
   $('count').textContent=daily.done.length;
   $('bad').textContent=daily.miss.length;
   $('review').disabled=!daily.miss.length;
-  $('reviewText').textContent=daily.miss.length?'从最近没唱准或听错的题目重新开始。':'未唱准的题目和听辨错题会收在这里。';
+  $('reviewText').textContent=daily.miss.length?'从最近标记或答错的题目重新开始。':'点「再练一次」可将当前题目加入复习。';
   save('today',daily)
 }
 tick();stats();setInterval(tick,500);
@@ -72,15 +72,19 @@ $('tonic').value='3';
 for(let id of settings)if(prefs[id]!=null)$(id)[$(id).type==='checkbox'?'checked':'value']=prefs[id];
 function config(){
   tabs.forEach((b,i)=>b.classList.toggle('active',i===mode));
+  document.body.classList.toggle('rhythm',mode===4);
+  $('rhSettings').hidden=$('rhSwitch').hidden=$('tapPanel').hidden=mode!==4;
+  $('partLabel').hidden=$('keyLabel').hidden=document.querySelector('.mic').hidden=false;
+  $('pass').textContent='唱准了 ✓';
   $('bridge').hidden=mode!==2;
   const pair=mode===0||mode===3;
   $('dirLabel').hidden=!pair;$('harmLabel').hidden=pair;
   $('namesLabel').hidden=$('marks').hidden=$('listen').hidden=$('reference').hidden=$('show').hidden=mode===3;
-  $('typeTitle').textContent=['音程范围','旋律难度','转调方向','音程范围'][mode];
-  options('type',types[mode===3?0:mode]);
+  $('typeTitle').textContent=['音程范围','旋律难度','转调方向','音程范围','节奏型'][mode];
+  options('type',mode===4?rhythmKinds:types[mode===3?0:mode]);
   if(mode===3)$('type').options.length=2;
   $('type').selectedIndex=+prefs['type'+mode]||0;
-  $('go').textContent=['▶　开始构唱','▶　开始视唱','▶　开始接唱','▶　播放音程'][mode];
+  $('go').textContent=['▶　开始构唱','▶　开始视唱','▶　开始接唱','▶　播放音程','▶　开始练习'][mode];
 }
 function remember(){
   for(let id of settings)prefs[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;
@@ -88,6 +92,7 @@ function remember(){
 }
 function fresh(item){
   stop();reviewing=!!item;
+  clearTapResult();
   if(item){
     mode=item.mode;config();
     $('part').selectedIndex=item.part;
@@ -96,6 +101,16 @@ function fresh(item){
   }else remember();
   const old=ex;
   const start=item?item.k:nextKey($('tonic').value,old?.k);
+  if(mode===4){
+    if(item){
+      ex=item;ex.notes=ex.bars.flat();
+      restoreRhythm(ex);
+    }else{
+      ex=makeRhythm(selectedMeters(),+$('type').value,$('part').selectedIndex,start,$('spanChoice').selectedIndex,!!prefs.combined);
+    }
+    $('quiz').hidden=true;
+    showRhythm();return;
+  }
   for(let i=0;i<10;i++){
     ex=item||makeExercise(mode,$('part').selectedIndex,start,+$('type').value,$('dir').selectedIndex);
     if(item||!old||old.notes.map(n=>n.m).join()!==ex.notes.map(n=>n.m).join())break;
@@ -129,6 +144,7 @@ function fresh(item){
 function render(){
   const el=$('score');el.replaceChildren();drawn=[];
   el.hidden=mode===3&&!answered;$('question').hidden=!el.hidden;if(el.hidden)return;
+  if(mode===4){drawRhythm(el);return}
   const vf=Vex.Flow,renderer=new vf.Renderer(el,vf.Renderer.Backends.SVG);
   const {bars,part,notes}=ex,clef=part===3?'bass':'treble';
   const width=el.clientWidth||680,single=bars.length===1,cols=single?1:width<590?1:2;
@@ -168,12 +184,13 @@ function render(){
   light(active)
 }
 function light(i){active=i;drawn.forEach(({g},j)=>g.halo.setAttribute('opacity',i===j?1:0))}
-function tempo(){$('tempo').textContent='♩ = '+$('speed').value;$('speedText').textContent=$('speed').value+' BPM'}
+function tempo(){$('tempo').textContent=(mode===4&&beatQuarters(ex)===1.5?'♩.':'♩')+' = '+$('speed').value;$('speedText').textContent=$('speed').value+' BPM'}
 
 async function sound(){
   audio??=new AudioContext();await audio.resume();await routeOutput()
 }
 function stop(){
+  endTapping();
   version++;timers.forEach(clearTimeout);timers=[];
   if(bus){bus.disconnect();bus=null}
   goal=null;singing=false;light(-1);isPlaying=false;tick();save('today',daily);
@@ -191,6 +208,7 @@ async function play(which){
   try{await sound()}catch{$('status').textContent='音频设备不可用，请检查系统输出。';return}
   if(v!==version)return;
   isPlaying=true;tick();bus=audio.createGain();bus.connect(audio.destination);
+  if(mode===4){playRhythm(which);return}
   const {notes,beats,part,k,pivot}=ex,unit=60/+$('speed').value,t0=audio.currentTime+.09;
   const at=(b,f)=>timers.push(setTimeout(f,Math.max(0,(t0+b*unit-audio.currentTime)*1000)));
   const soundNote=(m,b,d,amp=.175,wave='triangle')=>tone(m,t0+b*unit,unit*d*.94,amp,wave);
@@ -252,7 +270,7 @@ function measure(){
 function report(bridge){
   let count=0,good=0,miss=[],targets=0;
   results.forEach((arr,i)=>{
-    if((mode!==1&&i<ex.pivot)||(bridge&&i!==ex.pivot))return;
+    if(ex.notes[i].rest||(mode!==1&&i<ex.pivot)||(bridge&&i!==ex.pivot))return;
     targets++;if(arr.length<3)return;
     const vals=arr.slice(Math.floor(arr.length*.22)).sort((a,b)=>a-b);
     const c=vals[Math.floor(vals.length/2)];count++;
@@ -277,7 +295,7 @@ $('mic').onclick=async()=>{
 };
 window.addEventListener('pagehide',()=>{stop();micOff()});
 tabs.forEach((btn,i)=>btn.onclick=()=>{mode=i;config();fresh()});
-for(let id of ['type','part','tonic','dir'])$(id).onchange=()=>fresh();
+for(let id of ['type','part','tonic','dir'])$(id).onchange=()=>mode===4&&['part','tonic'].includes(id)?changeMelody(id):fresh();
 for(let id of ['beat','harm','names','speed'])$(id).oninput=()=>{if(isPlaying&&id!=='names')stop();remember();tempo();if(id==='names')render()};
 $('new').onclick=()=>fresh();$('halt').onclick=stop;
 $('bridge').onclick=()=>play('bridge');
@@ -294,6 +312,6 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyR')play(mode===3?'go':'demo');
 });
 window.addEventListener('resize',render);
-config();fresh();
+initRhythm();config();fresh();
 
 
