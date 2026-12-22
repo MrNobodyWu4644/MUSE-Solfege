@@ -12,6 +12,32 @@ class Verify {
     try{
       File.WriteAllText(log,f.FormBorderStyle.ToString()+"\n");
       await Task.Delay(400);
+      if(Environment.GetEnvironmentVariable("MUSE_TEST_DOWNLOAD")=="1"){
+        await Check(core,"tabs[5].click();$('installOmr').click();$('downloadStage').innerText");
+        bool snapshot=false;
+        for(int i=0;i<360;i++){
+          await Task.Delay(500);
+          var stage=await core.ExecuteScriptAsync("[$('downloadStage').textContent,$('downloadSize').innerText,$('importInfo').innerText]");
+          File.AppendAllText(log,stage+"\n");
+          if(!snapshot&&stage.Contains("MB")){
+            using(var fs=File.Create("work/ear-test/download.png"))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,fs);
+            snapshot=true;
+          }
+          if(stage.Contains("已就绪")||stage.Contains("失败"))break;
+        }
+      }
+      if(File.Exists("work/test.pdf")){
+        string data=Convert.ToBase64String(File.ReadAllBytes("work/test.pdf"));
+        await Check(core,"tabs[5].click();$('pdfInfo').innerText");
+        await Check(core,"(()=>{const d=new DataTransfer();d.items.add(new File([Uint8Array.from(atob('"+data+"'),c=>c.charCodeAt(0))],'测试五线谱.pdf',{type:'application/pdf'}));$('fileScore').files=d.files;$('fileScore').dispatchEvent(new Event('change'));return $('importInfo').innerText})()");
+        for(int i=0;i<120;i++){
+          await Task.Delay(500);
+          if(await core.ExecuteScriptAsync("Book.opened()||$('importInfo').classList.contains('warn')")=="true")break;
+        }
+        await Check(core,"[$('importInfo').innerText,$('title').innerText,ex.music?.bars.length,ex.music?.tracks[0].notes.length,drawn.length]");
+        using(var fs=File.Create("work/ear-test/pdf-native.png"))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,fs);
+        await Check(core,"tabs[0].click();'return'");
+      }
       await Check(core,"[location.href,document.body.className,document.querySelectorAll('.windowControls button').length,document.querySelectorAll('#score svg').length]");
       await Check(core,"$('devices').click();$('scan').click();'scan'");
       await Task.Delay(1600);
