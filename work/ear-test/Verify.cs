@@ -30,6 +30,10 @@ class Verify {
       await Check(core,"$('winmax').click();'restore'");
       await Task.Delay(450);
       File.AppendAllText(log,f.WindowState.ToString()+"\n");
+      await Check(core,"tabs[4].click();$('signature').value='8';$('signature').onchange();$('pitched').click();$('names').checked=true;render();[mode,ex.combined,ex.meters,drawn.length,ex.notes.length]");
+      await Task.Delay(250);
+      using(var fs=File.Create("work/ear-test/rh-native.png"))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,fs);
+      await Check(core,"tabs[0].click();'return'");
       using(var fs=File.Create("work/ear-test/title.png"))await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,fs);
     }catch(Exception e){File.AppendAllText(log,e.ToString());}
     f.Close();
