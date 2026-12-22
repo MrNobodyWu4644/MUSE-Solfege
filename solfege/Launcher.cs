@@ -8,7 +8,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("拾谱 · 合唱视唱练耳")]
 [assembly: AssemblyProduct("拾谱 MUSE")]
-[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
 class Launcher {
     public static readonly string Folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"solfege");
     public static readonly string Runtime=Path.Combine(Folder,"runtime");
@@ -37,7 +37,7 @@ class PracticeWindow : Form {
     [DllImport("user32.dll")] static extern int GetDoubleClickTime();
     long lastDrag;
     public PracticeWindow(){
-        Text="拾谱 · 合唱视唱练耳 2.3";
+        Text="拾谱 · 合唱视唱练耳 2.4";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.None;
         StartPosition=FormStartPosition.CenterScreen;
@@ -67,9 +67,11 @@ class PracticeWindow : Form {
             core.Settings.IsStatusBarEnabled=false;
             core.NavigationStarting+=(s,e)=>{if(e.Uri!=Page)e.Cancel=true;};
             core.NewWindowRequested+=(s,e)=>e.Handled=true;
+            var omr=new Omr(); FormClosing+=(s,e)=>omr.Cancel();
             core.WebMessageReceived+=(s,e)=>{
                 if(e.Source!=Page)return;
                 string action=e.TryGetWebMessageAsString();
+                if(action.StartsWith("omr:")){omr.Handle(action,core);return;}
                 if(action=="close"){BeginInvoke(new Action(Close));return;}
                 if(action=="min")WindowState=FormWindowState.Minimized;
                 if(action=="max"){Toggle();return;}
@@ -108,3 +110,4 @@ class PracticeWindow : Form {
         }
     }
 }
+

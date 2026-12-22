@@ -2,6 +2,8 @@
 let tapRun=null,trace=null;
 const customIds=['bar1','bar2','bar3','bar4'];
 function initRhythm(){
+  $('drum').checked=prefs.drum!==false;
+  $('drum').onchange=()=>{prefs.drum=$('drum').checked;remember()};
   options('signature',[...meterPresets.map(a=>a.every(m=>m===a[0])?a[0]:a.join(' → ')),'自选每小节拍号']);
   $('signature').value=prefs.signature??0;
   $('spanChoice').selectedIndex=prefs.spanChoice||0;
@@ -122,10 +124,22 @@ function audioPosition(){
   const ts=audio.getOutputTimestamp?.();
   return ts&&ts.contextTime>0?ts.contextTime+(performance.now()-ts.performanceTime)/1000:audio.currentTime-(audio.outputLatency||0);
 }
+// A soft, short drum stroke below the metronome, on the selected output.
+function playTap(ctx,destination){
+  const t=ctx.currentTime,head=ctx.createOscillator(),gain=ctx.createGain();
+  head.frequency.setValueAtTime(345,t);
+  head.frequency.exponentialRampToValueAtTime(158,t+.042);
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(.061,t+.002);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+.092);
+  head.connect(gain);gain.connect(destination);
+  head.start(t);head.stop(t+.095);
+}
 function tapNow(e){
   if(!tapRun||tapRun.taps.length>300)return;
   const now=audioPosition()-(performance.now()-e.timeStamp)/1000;
   const offset=(now-tapRun.origin)*1000;
+  if($('drum').checked)playTap(audio,bus);
   if(offset< -190||offset>tapRun.end+130)return;
   tapRun.taps.push(offset);
   $('tap').classList.add('flash');timers.push(setTimeout(()=>$('tap').classList.remove('flash'),70));

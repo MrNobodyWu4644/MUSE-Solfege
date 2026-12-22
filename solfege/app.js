@@ -72,9 +72,16 @@ $('tonic').value='3';
 for(let id of settings)if(prefs[id]!=null)$(id)[$(id).type==='checkbox'?'checked':'value']=prefs[id];
 function config(){
   tabs.forEach((b,i)=>b.classList.toggle('active',i===mode));
+  Book.configure(mode===5);
+  $('classroom').hidden=mode!==6;
+  if(mode===6){
+    document.querySelector('.layout').hidden=document.querySelector('footer').hidden=true;
+    return;
+  }
   document.body.classList.toggle('rhythm',mode===4);
   $('rhSettings').hidden=$('rhSwitch').hidden=$('tapPanel').hidden=mode!==4;
   $('partLabel').hidden=$('keyLabel').hidden=document.querySelector('.mic').hidden=false;
+  if(mode===5)return Book.settings();
   $('pass').textContent='唱准了 ✓';
   $('bridge').hidden=mode!==2;
   const pair=mode===0||mode===3;
@@ -92,7 +99,9 @@ function remember(){
 }
 function fresh(item){
   stop();reviewing=!!item;
+  if(mode===6&&!item){Lessons.open();return}
   clearTapResult();
+  if(mode===5&&!item){Book.home();return}
   if(item){
     mode=item.mode;config();
     $('part').selectedIndex=item.part;
@@ -142,6 +151,8 @@ function fresh(item){
   resetMeter();tempo();render();
 }
 function render(){
+  if(mode===6){Lessons.draw();return}
+  if(mode===5){Book.render();return}
   const el=$('score');el.replaceChildren();drawn=[];
   el.hidden=mode===3&&!answered;$('question').hidden=!el.hidden;if(el.hidden)return;
   if(mode===4){drawRhythm(el);return}
@@ -183,13 +194,14 @@ function render(){
   }
   light(active)
 }
-function light(i){active=i;drawn.forEach(({g},j)=>g.halo.setAttribute('opacity',i===j?1:0))}
+function light(i){active=i;drawn.forEach(({g,bookIndex},j)=>g.halo?.setAttribute('opacity',i===(bookIndex??j)?1:0))}
 function tempo(){$('tempo').textContent=(mode===4&&beatQuarters(ex)===1.5?'♩.':'♩')+' = '+$('speed').value;$('speedText').textContent=$('speed').value+' BPM'}
 
 async function sound(){
   audio??=new AudioContext();await audio.resume();await routeOutput()
 }
 function stop(){
+  $('hearExample').textContent='▶　听谱例';
   endTapping();
   version++;timers.forEach(clearTimeout);timers=[];
   if(bus){bus.disconnect();bus=null}
@@ -204,10 +216,12 @@ function tone(m,t,len,vol,kind='sine'){
   o.connect(g);g.connect(bus);o.start(t);o.stop(t+len+.01)
 }
 async function play(which){
+  if(mode===5&&!Book.opened())return;
   stop();const v=version;
   try{await sound()}catch{$('status').textContent='音频设备不可用，请检查系统输出。';return}
   if(v!==version)return;
   isPlaying=true;tick();bus=audio.createGain();bus.connect(audio.destination);
+  if(mode===5){Book.play(which);return}
   if(mode===4){playRhythm(which);return}
   const {notes,beats,part,k,pivot}=ex,unit=60/+$('speed').value,t0=audio.currentTime+.09;
   const at=(b,f)=>timers.push(setTimeout(f,Math.max(0,(t0+b*unit-audio.currentTime)*1000)));
@@ -296,7 +310,7 @@ $('mic').onclick=async()=>{
 window.addEventListener('pagehide',()=>{stop();micOff()});
 tabs.forEach((btn,i)=>btn.onclick=()=>{mode=i;config();fresh()});
 for(let id of ['type','part','tonic','dir'])$(id).onchange=()=>mode===4&&['part','tonic'].includes(id)?changeMelody(id):fresh();
-for(let id of ['beat','harm','names','speed'])$(id).oninput=()=>{if(isPlaying&&id!=='names')stop();remember();tempo();if(id==='names')render()};
+for(let id of ['beat','harm','names','speed'])$(id).oninput=()=>{if(isPlaying&&id!=='names')stop();if(mode===5)Book.remember();else remember();tempo();if(id==='names')render()};
 $('new').onclick=()=>fresh();$('halt').onclick=stop;
 $('bridge').onclick=()=>play('bridge');
 $('go').onclick=()=>play('go');$('listen').onclick=()=>play('demo');$('reference').onclick=()=>play('ref');
@@ -305,13 +319,13 @@ $('redo').onclick=()=>{mark(false);play('go')};
 $('review').onclick=()=>fresh(daily.miss[0]);
 $('show').onclick=()=>{$('hint').hidden=!$('hint').hidden;$('show').textContent=$('hint').hidden?'查看提示':'收起提示'};
 window.addEventListener('keydown',e=>{
-  if($('audioPanel').open)return;
+  if(mode===6||document.querySelector('dialog[open]')||mode===5&&!Book.opened())return;
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();isPlaying?stop():play('go')}
-  if(e.code==='KeyN')fresh();
+  if(e.code==='KeyN'&&mode!==5)fresh();
   if(e.code==='KeyR')play(mode===3?'go':'demo');
 });
 window.addEventListener('resize',render);
-initRhythm();config();fresh();
+Book.init();initRhythm();config();fresh();
 
 

@@ -3,15 +3,50 @@
 <meta name="theme-color" content="#143e35"><title>拾谱 · 合唱视唱练耳</title><link rel="icon" href="../desktop/muse.ico"><link rel="stylesheet" href="style.css">
 </head><body>
 <header><div class="wrap top"><div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true"><path d="M5 4v12a11 11 0 0 0 22 0V4M16 26v7" fill="none" stroke="#f5d69a" stroke-width="3" stroke-linecap="round"/><path d="M16 4v11" stroke="#f5d69a" stroke-width="3" stroke-linecap="round"/><ellipse cx="13" cy="16" rx="4.5" ry="3.5" transform="rotate(-25 13 16)" fill="#f5d69a"/></svg>拾谱</div>
-<nav id="tabs"><button>音程构唱</button><button>声部视唱</button><button>转调接唱</button><button>音程听辨</button><button>节奏训练</button></nav>
+<nav id="tabs"><button>音程构唱</button><button>声部视唱</button><button>转调接唱</button><button>音程听辨</button><button>节奏训练</button><button>曲谱库</button><button>乐理课堂</button></nav>
 <div class="daily">今日 <strong id="count">0</strong> 题 <span id="clock" title="当前电脑时间">现在 <time id="localTime">--:--</time></span></div></div></header>
 <main class="wrap">
+<section id="classroom" hidden>
+  <aside id="contents"><div class="row"><h2>乐理课堂</h2><small id="learnCount"></small></div>
+    <progress id="learnProgress" aria-label="随堂题进度"></progress>
+    <input type="search" id="lessonSearch" placeholder="搜索调号、切分、rit. …" aria-label="搜索乐理">
+    <div id="lessonIndex"></div>
+  </aside>
+  <article id="lesson">
+    <div class="row"><div class="eyebrow" id="lessonTag"></div><button id="trainLesson">去练习　↗</button></div>
+    <h1 id="lessonTitle"></h1><p id="intro"></p>
+    <div class="paper"><div class="row"><b id="example"></b><button id="hearExample">▶　听谱例</button></div><div id="exampleScore"></div><p id="listenTip"></p></div>
+    <div id="lessonBody"></div>
+    <div id="quickCheck"><div class="eyebrow">随堂一题</div><b id="checkText"></b><div class="buttons" id="answers"></div><p role="status" id="reason"></p></div>
+    <div class="row line"><button id="prevLesson">‹　上一课</button><button class="primary" id="nextLesson">下一课　›</button></div>
+  </article>
+</section>
+<section id="library" hidden>
+  <div class="row"><div><div class="eyebrow">06　/　本地曲谱库</div><h1>我的曲谱</h1></div><button class="primary" id="importScore">＋　导入曲谱</button></div>
+  <input hidden id="fileScore" type="file" accept=".musicxml,.xml,.mxl,.pdf" multiple>
+  <div id="dropScore">
+    <svg width="66" height="76" viewBox="0 0 66 76" aria-hidden="true"><rect x="4" y="8" width="48" height="60" rx="6" fill="#b0cec1" transform="rotate(-8 28 38)"/><rect x="12" y="6" width="48" height="61" rx="6" stroke="#80a993" fill="#fffefa"/><path d="M20 22h32M20 28h32M20 34h32M20 40h32M20 46h32" stroke="#ccdcd0"/><path d="M31 43V27l15-4v16" stroke="#155946" fill="none" stroke-width="2.5"/><path d="M31 27l15-4v5l-15 4" fill="#155946"/><g fill="#155946"><ellipse cx="27" cy="44" rx="5" ry="3.7"/><ellipse cx="42" cy="40" rx="5" ry="3.7"/></g></svg>
+    <div><h2>拖入乐谱，按声部练唱</h2><p>支持 MusicXML、XML、MXL 和五线谱 PDF。曲谱只保存在本机。</p>
+    <p id="pdfInfo"></p></div>
+    <button id="installOmr" hidden>下载识谱组件</button><button id="cancelOmr" hidden>取消识别</button>
+  </div>
+  <section id="omrDownload" hidden>
+    <div class="row"><b id="downloadStage" role="status"></b><span id="downloadSize"></span><button id="cancelDownload">取消下载</button></div>
+    <progress id="downloadBar" max="100" aria-label="识谱组件下载进度"></progress>
+  </section>
+  <div id="importInfo" role="status"></div>
+  <div class="row shelf"><h2 id="bookCount">曲目</h2><input type="search" id="findScore" placeholder="搜索曲名或作曲者" aria-label="搜索曲谱"></div>
+  <div id="books"></div>
+  <div class="row sample"><div><b>试唱示例　·　晚风</b><p>四声部合唱与钢琴　 /　8 小节　 /　4/4</p></div><button id="sample">打开示例</button></div>
+</section>
 <div class="layout"><div class="left">
 <article>
+<div id="bookBack" class="row" hidden><button id="shelf" class="link">‹　返回曲谱库</button><button id="exportScore">导出 MusicXML</button></div>
 <div class="row"><div><div class="eyebrow" id="tag"></div><h1 id="title"></h1></div><button id="new">换一题　↗</button></div>
 <div id="rhSwitch" hidden><button id="plain">敲节奏</button><button id="pitched">节奏＋音高</button></div>
 <p id="desc"></p>
-<div class="paper"><div class="meta"><span id="key"></span><span id="tempo"></span></div><div id="score"></div><div id="question" hidden>请听两个音，判断它们的音程</div></div>
+<div id="bookNav" hidden class="row"><button id="prevBars">‹　上一段</button><b id="pageInfo"></b><button id="nextBars">下一段　›</button></div>
+<div class="paper"><div class="meta"><span id="key"></span><div id="turnPage" hidden><button id="pagePrev">上页</button><button id="pageNext">下页</button></div><span id="tempo"></span></div><div id="score"></div><div id="question" hidden>请听两个音，判断它们的音程</div></div>
 <div id="status" role="status"></div>
 <div id="tapPanel" hidden>
 <button id="tap" disabled>敲击　<kbd>F</kbd> / <kbd>J</kbd></button>
@@ -28,10 +63,25 @@
 <p id="feedback">戴耳机后开启，练唱时逐音检查。声音只在本机分析，不保存录音。</p>
 </article></div>
 <aside><article><div class="row"><h2>练习设置</h2><button id="devices" aria-haspopup="dialog">音频设置</button></div>
+<div id="bookSettings" hidden>
+<label>练习声部<select id="voiceScore"></select></label>
+<div id="pianoSetup"><label>钢琴伴奏<select id="pianoMode"><option value="full">原谱伴奏</option><option value="root">只弹根音</option><option value="off">关闭</option></select></label>
+<p id="pianoHint"></p><details id="assignKeys"><summary>指定钢琴谱表</summary><div id="instrumentList"></div><p>勾选钢琴对应的谱表，至少保留一个练唱声部。</p></details></div>
+<div class="row density"><label for="pageBars">每页小节数</label><input type="number" id="pageBars" min="1" max="32" value="8"></div>
+<div id="showStaves">
+<div class="row"><label class="inline"><input type="checkbox" id="showChoir">显示其他声部</label><label class="inline"><input type="checkbox" id="showPiano">显示钢琴</label></div>
+<details><summary>选择同屏谱表</summary><div id="staveList"></div></details>
+</div>
+<label>发声音高<select id="octaveScore"><option value="0">按谱面与移调标记</option><option value="-12">低八度演唱</option><option value="12">高八度演唱</option></select></label>
+<div class="range"><label>起始小节<input type="number" min="1" id="fromBar"></label><label>结束小节<input type="number" min="1" id="toBar"></label></div>
+<div class="row shortcut"><button id="fourBars">练当前页</button><button id="allBars">练全曲</button></div>
+<label class="inline"><input type="checkbox" id="repeatBars">循环选段</label>
+</div>
 <label id="partLabel">合唱声部<select id="part"><option>女高音 · 高音谱号</option><option>女低音 · 高音谱号</option><option>男高音 · 高音谱号 8⁽ᵛᵇ⁾</option><option>男低音 · 低音谱号</option></select></label>
 <label id="keyLabel">起始大调<select id="tonic"></select></label>
 <label id="typeLabel"><span id="typeTitle"></span><select id="type"></select></label>
 <div id="rhSettings" hidden>
+<label class="inline"><input type="checkbox" id="drum" checked>敲击反馈 · 轻鼓点</label>
 <label>拍号组合<select id="signature"></select></label>
 <div id="customBars" hidden></div>
 <p id="grouping"></p>
@@ -57,4 +107,7 @@
 <p role="status" id="deviceStatus">对着麦克风唱一个长音，观察音量条，再回听录音。</p>
 <p class="privacy">设备选择自动保存。试录仅在本机进行，关闭此窗口即清除。</p>
 </dialog>
-<script src="vendor/vexflow.js"></script><script src="music.js"></script><script src="rhythm.js"></script><script src="rhythm-ui.js"></script><script src="app.js"></script><script src="devices.js"></script><script src="window.js"></script></body></html>
+<dialog id="editScore"><form><h2>管理曲谱</h2><label>曲名<input id="bookName" required maxlength="120"></label><p id="bookNotice"></p>
+<div class="row"><button type="button" id="removeScore">移出曲谱库</button><button type="button" id="cancelEdit">取消</button><button type="submit" id="saveBook">保存</button></div></form></dialog>
+<script src="vendor/vexflow.js"></script><script src="music.js"></script><script src="rhythm.js"></script><script src="rhythm-ui.js"></script><script src="score.js"></script><script src="sheet.js"></script><script src="book.js"></script><script src="lessons.js"></script><script src="app.js"></script><script src="devices.js"></script><script src="window.js"></script></body></html>
+

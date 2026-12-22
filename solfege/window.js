@@ -15,6 +15,7 @@ if (window.chrome?.webview && location.hostname==='muse-solfege.example') {
     if(!e.button&&!e.target.closest('button')){e.preventDefault();host.postMessage('drag')}
   });
   host.addEventListener('message',e=>{
+    if(e.data!=='max'&&e.data!=='normal')return;
     const max=e.data==='max',btn=document.querySelector('#winmax');
     document.body.classList.toggle('maximized',max);
     btn.title=max?'还原':'最大化';btn.setAttribute('aria-label',btn.title);
@@ -30,3 +31,4 @@ if (window.chrome?.webview && location.hostname==='muse-solfege.example') {
     document.body.append(edge);
   });
 }
+
