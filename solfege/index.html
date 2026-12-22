@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#143e35"><title>拾谱 · 合唱视唱练耳</title><link rel="icon" href="../desktop/muse.ico"><link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="wrap top"><div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true"><path d="M5 4v12a11 11 0 0 0 22 0V4M16 26v7" fill="none" stroke="#f5d69a" stroke-width="3" stroke-linecap="round"/><path d="M16 4v11" stroke="#f5d69a" stroke-width="3" stroke-linecap="round"/><ellipse cx="13" cy="16" rx="4.5" ry="3.5" transform="rotate(-25 13 16)" fill="#f5d69a"/></svg>拾谱</div>
+<nav id="tabs"><button>音程构唱</button><button>声部视唱</button><button>转调接唱</button><button>音程听辨</button></nav>
+<div class="daily">今日 <strong id="count">0</strong> 题 <span id="clock" title="当前电脑时间">现在 <time id="localTime">--:--</time></span></div></div></header>
+<main class="wrap">
+<div class="layout"><div class="left">
+<article>
+<div class="row"><div><div class="eyebrow" id="tag"></div><h1 id="title"></h1></div><button id="new">换一题　↗</button></div>
+<p id="desc"></p>
+<div class="paper"><div class="meta"><span id="key"></span><span id="tempo"></span></div><div id="score"></div><div id="question" hidden>请听两个音，判断它们的音程</div></div>
+<div id="status" role="status"></div>
+<div class="buttons"><button class="primary" id="go"></button><button id="bridge" hidden>只练转调两音</button><button id="listen">听示范</button><button id="reference">给起音</button><button id="halt" aria-label="停止">■ 停止</button></div>
+<div id="quiz" hidden></div>
+<div class="row line"><button class="link" id="show">查看提示</button><div id="marks"><button id="redo">再练一次</button> <button id="pass">唱准了 ✓</button></div></div>
+<div id="hint" hidden></div>
+</article>
+<article class="mic">
+<div class="row"><h2>音准反馈</h2><button id="mic">开启麦克风</button></div>
+<div id="meter" hidden><div class="row"><b id="pitch">—</b><span id="delta">等待歌声</span></div><div class="rail"><i id="needle"></i></div><div class="row labels"><span>偏低</span><span>准确</span><span>偏高</span></div></div>
+<p id="feedback">戴耳机后开启，练唱时逐音检查。声音只在本机分析，不保存录音。</p>
+</article></div>
+<aside><article><div class="row"><h2>练习设置</h2><button id="devices" aria-haspopup="dialog">音频设置</button></div>
+<label>合唱声部<select id="part"><option>女高音 · 高音谱号</option><option>女低音 · 高音谱号</option><option>男高音 · 高音谱号 8⁽ᵛᵇ⁾</option><option>男低音 · 低音谱号</option></select></label>
+<label id="keyLabel">起始大调<select id="tonic"></select></label>
+<label id="typeLabel"><span id="typeTitle"></span><select id="type"></select></label>
+<label id="dirLabel">方向<select id="dir"><option>上行和下行</option><option>上行</option><option>下行</option></select></label>
+<label><div class="row">速度 <b id="speedText"></b></div><input type="range" id="speed" min="44" max="120" step="2" value="64"></label>
+<div class="checks"><label><input id="beat" type="checkbox" checked>节拍器</label><label id="harmLabel"><input id="harm" type="checkbox" checked>其他声部伴唱</label><label id="namesLabel"><input id="names" type="checkbox">显示首调唱名</label></div>
+</article><article class="note"><div class="row"><h2>今日练习</h2><strong id="elapsed">00:00:00</strong></div>
+<p>播放时自动计时。默读或清唱时可手动计时。</p>
+<button id="manual" aria-pressed="false">开始自主计时</button>
+<div class="row line"><h2>今日复习</h2><strong id="bad">0</strong></div><p id="reviewText"></p><button id="review">复习错题</button></article></aside>
+</div><footer>空格键　开始 / 停止　　　N　换一题　　　R　听示范</footer></main>
+<dialog id="audioPanel" aria-labelledby="audioTitle">
+<div class="row"><h2 id="audioTitle">音频设置</h2><button id="closeAudio">完成</button></div>
+<p>点击授权后读取设备名称。刷新期间会短暂使用麦克风，不保存声音。</p>
+<button id="scan">授权并刷新设备</button>
+<label>音频输出 · 耳机或扬声器<select id="output"></select></label>
+<button id="testOut">播放测试音</button>
+<label>音频输入 · 麦克风<select id="input"></select></label>
+<div class="level"><i id="level"></i></div>
+<div class="buttons"><button class="primary" id="testIn">试录 4 秒</button><button id="replay" disabled>回听录音</button></div>
+<p role="status" id="deviceStatus">对着麦克风唱一个长音，观察音量条，再回听录音。</p>
+<p class="privacy">设备选择自动保存。试录仅在本机进行，关闭此窗口即清除。</p>
+</dialog>
+<script src="vendor/vexflow.js"></script><script src="music.js"></script><script src="app.js"></script><script src="devices.js"></script><script src="window.js"></script></body></html>
