@@ -15,14 +15,45 @@ const Sheet=(()=>{
       if(gap<.001)return;
       for(let i=0;i<24&&gap>.001;i++){
         const dur=[4,3,2,1.5,1,.75,.5,.375,.25,.125,.0625].find(v=>v<=gap+.001)||gap;
-        items.push({rest:true,t:until-gap,dur});gap-=dur;
+        items.push({rest:true,spacer:true,t:until-gap,dur});gap-=dur;
       }
     }
     for(const n of events){fill(n.t);items.push(n);cursor=n.t+n.dur}
     fill(b.length);return items;
   }
+  // Anchor each curve in score time, clipping it at system and page boundaries.
+  function drawSlurs(svg,parts,anchors,page,limit,cols,margin,w,rh,gap){
+    const xy=(n)=>n.bar+':'+n.t;
+    parts.forEach((part,k)=>{
+      const map=anchors[k];
+      for(const n of part.notes)for(const a of n.arcs||[]){
+        if(a.end<page||n.bar>=limit)continue;
+        const from=map.get(xy(n)),to=map.get(a.end+':'+a.at);
+        const first=Math.floor((Math.max(page,n.bar)-page)/cols),last=Math.floor((Math.min(limit-1,a.end)-page)/cols);
+        const side=a.side==='below'?1:a.side==='above'?-1:(from||to)?.getStemDirection()===1?1:-1;
+        const head=g=>side>0?Math.max(...g.getYs()):Math.min(...g.getYs());
+        for(let row=first;row<=last;row++){
+          const f=row===first&&from,t=row===last&&to;
+          const x1=f?f.getAbsoluteX()+6:margin+4,x2=t?t.getAbsoluteX()+5:margin+(w-margin-6)*Math.min(cols,limit-page-row*cols)/cols-3;
+          if(x2<=x1+1)continue;
+          const y=row*rh+8+k*gap+60+side*29;
+          const y1=f?head(f)+side*11:y,y2=t?head(t)+side*11:y;
+          const dx=(x2-x1)*.29,bend=Math.min(27,9+dx*.15)*side;
+          const c1=y1+bend,c2=y2+bend;
+          const arc=document.createElementNS(svg.namespaceURI,'path');
+          arc.setAttribute('class','music-slur');arc.setAttribute('fill','#39274e');
+          arc.setAttribute('d',['M',x1,y1,'C',x1+dx,c1,x2-dx,c2,x2,y2,
+            'C',x2-dx,c2+side*2.1,x1+dx,c1+side*2.1,x1,y1,'Z'].join(' '));
+          svg.append(arc);
+        }
+      }
+    });
+  }
   function draw(){
     const el=$('score'),vf=Vex.Flow;
+    const oldSvg=el.querySelector('svg');
+    const oldScale=oldSvg&&oldSvg.getBoundingClientRect().width/oldSvg.viewBox.baseVal.width;
+    const oldBar=oldScale&&ex.renderPage===ex.page?el.scrollTop/(oldScale*ex.lineHeight)*ex.columns:0;
     el.replaceChildren();drawn=[];
     const {music,track,notes,page,end,staves,size}=ex,rows=[];
     const multi=staves.length>1,limit=Math.min(page+size,end);
@@ -42,17 +73,20 @@ const Sheet=(()=>{
         return {first,items:measureItems(events,b),part:layer.t};
       })});
     }
-    const show=$('names').checked,margin=multi?89:6,width=el.clientWidth||680;
+    const zoom=+$('scoreZoom').value/100;
+    const show=$('names').checked,margin=multi?89:6,width=(el.clientWidth||680)/zoom;
     const maxEvents=Math.max(...rows.flatMap(r=>r.lines.map(l=>l.items.length)));
-    const cols=Math.min(rows.length,width<530?1:width>=660&&maxEvents<=5&&!multi?3:2);
-    const w=Math.max(width,margin+cols*(48+maxEvents*(show?30:26))+94+Math.abs(rows[0].b.fifths)*11);
+    const overhead=margin+94+Math.max(...rows.map(r=>Math.abs(r.b.fifths)))*11;
+    const minBar=48+maxEvents*(show?30:26);
+    const cols=Math.min(rows.length,Math.max(1,Math.floor((width-overhead)/Math.max(minBar,multi?228:199))),4);
+    const w=Math.max(width,overhead+cols*minBar);
     const gap=multi?128:139,rh=gap*staves.length+(multi?20:0),h=rh*Math.ceil(rows.length/cols)+12,sw=(w-margin-6)/cols;
     const renderer=new vf.Renderer(el,vf.Renderer.Backends.SVG);renderer.resize(w,h);
-    const ctx=renderer.getContext();ctx.setFillStyle('#19362f');ctx.setStrokeStyle('#19362f');
+    const ctx=renderer.getContext();ctx.setFillStyle('#2b2236');ctx.setStrokeStyle('#2b2236');
     $('key').textContent=track.name+'　·　第 '+(page+1)+' – '+limit+' 小节';
     $('turnPage').hidden=end-ex.begin<=size;
     $('pagePrev').disabled=page<=ex.begin;$('pageNext').disabled=limit===end;
-    const previous=[];
+    const previous=[],anchors=staves.map(()=>new Map());
     try{
       rows.forEach(({b,lines,j},r)=>{
         const {beats,val}=b.meter,pr=rows[r-1],col=r%cols,sys=Math.floor(r/cols);
@@ -80,11 +114,17 @@ const Sheet=(()=>{
           const acc=new Map();
           const glyphs=items.map(n=>{
             const [code,dots]=durations[n.type]?[durations[n.type],Math.min(2,n.dots||0)]:guess(n.dur);
+            if(n.spacer){
+              const ghost=new vf.GhostNote({duration:code+'d'.repeat(dots)});
+              ghost.setStave(stave);
+              const unit=960;ghost.setDuration(new vf.Fraction(Math.max(1,Math.round(n.dur*unit)),unit*4));
+              return ghost;
+            }
             const heads=idx&&part.piano&&n.chord?.length?n.chord:[n];
             const keys=heads.map(a=>a.rest?({bass:'d/3',treble:'b/4',alto:'c/4',tenor:'a/3'})[clef]:a.step.toLowerCase()+'/'+(a.o-a.oct));
             const g=new vf.StaveNote({clef,keys,duration:code+'d'.repeat(dots)+(n.rest?'r':''),auto_stem:true});
             g.setStave(stave);
-            if(multi&&!idx)g.setStyle({fillStyle:'#086147',strokeStyle:'#086147'});
+            if(multi&&!idx)g.setStyle({fillStyle:'#65368f',strokeStyle:'#65368f'});
             for(let d=0;d<dots;d++)vf.Dot.buildAndAttach([g]);
             if(!n.rest){
               heads.forEach((a,k)=>{
@@ -120,6 +160,7 @@ const Sheet=(()=>{
           const tie=(a,z)=>new vf.StaveTie({first_note:a,last_note:z,first_indices:[0],last_indices:[0]}).setContext(ctx).draw();
           items.forEach((n,i)=>{
             const g=glyphs[i];
+            if(!n.rest)anchors[idx].set(n.bar+':'+n.t,g);
             if(n.tieIn)tie(previous[idx]?.row===sys?previous[idx].g:null,g);
             if(n.tieOut&&(i===items.length-1&&(col===cols-1||r===rows.length-1)))tie(g,null);
             previous[idx]=n.tieOut?{g,row:sys}:null;
@@ -127,11 +168,14 @@ const Sheet=(()=>{
         });
       });
       const svg=el.querySelector('svg');svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.style.height='auto';
-      ex.lineHeight=rh;ex.columns=cols;
-      el.scrollTop=0;
+      svg.style.width='100%';svg.style.display='block';
+      drawSlurs(svg,staves,anchors,page,limit,cols,margin,w,rh,gap);
+      ex.lineHeight=rh;ex.columns=cols;ex.renderPage=page;
+      el.scrollLeft=0;
+      el.scrollTop=oldBar/cols*rh*svg.getBoundingClientRect().width/w;
       for(const {g} of drawn){
         const rect=document.createElementNS(svg.namespaceURI,'rect');
-        Object.entries({x:g.getAbsoluteX()-5,y:g.getYs()[0]-15,width:23,height:30,rx:6,fill:'#92d9ab',opacity:0}).forEach(([k,v])=>rect.setAttribute(k,v));
+        Object.entries({x:g.getAbsoluteX()-5,y:g.getYs()[0]-15,width:23,height:30,rx:6,fill:'#e0c2fc',opacity:0}).forEach(([k,v])=>rect.setAttribute(k,v));
         svg.insertBefore(rect,svg.firstChild);g.halo=rect;
       }
       light(active);
@@ -139,7 +183,7 @@ const Sheet=(()=>{
     }catch(e){
       console.warn('谱面排版失败',e);
       drawn=[];el.replaceChildren();
-      el.textContent='这段乐谱暂时无法排版。音名参考　'+rows.map(r=>r.lines[0].items.map(n=>n.rest?'休':n.name).join(' ')).join(' | ');
+      el.textContent='这段乐谱暂时无法排版。音名参考　'+rows.map(r=>r.lines[0].items.map(n=>n.spacer?'':n.rest?'休':n.name).join(' ')).join(' | ');
     }
   }
   function follow(j){

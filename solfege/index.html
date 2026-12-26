@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#143e35"><title>拾谱 · 合唱视唱练耳</title><link rel="icon" href="../desktop/muse.ico"><link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#5d377e"><title>拾谱 · 合唱视唱练耳</title><link rel="icon" href="../desktop/muse.ico"><link rel="stylesheet" href="style.css">
 </head><body>
-<header><div class="wrap top"><div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true"><path d="M5 4v12a11 11 0 0 0 22 0V4M16 26v7" fill="none" stroke="#f5d69a" stroke-width="3" stroke-linecap="round"/><path d="M16 4v11" stroke="#f5d69a" stroke-width="3" stroke-linecap="round"/><ellipse cx="13" cy="16" rx="4.5" ry="3.5" transform="rotate(-25 13 16)" fill="#f5d69a"/></svg>拾谱</div>
-<nav id="tabs"><button>音程构唱</button><button>声部视唱</button><button>转调接唱</button><button>音程听辨</button><button>节奏训练</button><button>曲谱库</button><button>乐理课堂</button></nav>
+<header><div class="wrap top"><div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true"><path d="M5 4v12a11 11 0 0 0 22 0V4M16 26v7" fill="none" stroke="#fff9e9" stroke-width="3" stroke-linecap="round"/><path d="M16 4v11" stroke="#fff9e9" stroke-width="3" stroke-linecap="round"/><ellipse cx="13" cy="16" rx="4.5" ry="3.5" transform="rotate(-25 13 16)" fill="#fff9e9"/></svg>拾谱</div>
+<nav id="tabs" aria-label="选择训练项目"><button data-mode="0">音程构唱</button><button data-mode="1">声部视唱</button><button data-mode="2">转调接唱</button><button data-mode="4">节奏训练</button><button data-mode="5">曲谱库</button><button data-mode="6">乐理课堂</button></nav>
 <div class="daily">今日 <strong id="count">0</strong> 题 <span id="clock" title="当前电脑时间">现在 <time id="localTime">--:--</time></span></div></div></header>
 <main class="wrap">
 <section id="classroom" hidden>
@@ -22,11 +22,35 @@
   </article>
 </section>
 <section id="library" hidden>
-  <div class="row"><div><div class="eyebrow">06　/　本地曲谱库</div><h1>我的曲谱</h1></div><button class="primary" id="importScore">＋　导入曲谱</button></div>
+  <div class="row"><div><div class="eyebrow">05　/　合唱练习</div><h1>曲谱库</h1></div><button class="primary" id="importScore">＋　导入曲谱</button></div>
+  <div id="shelfTabs" role="group" aria-label="曲谱来源">
+    <button id="localTab" aria-pressed="true" aria-controls="localArea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l2 3h9v11z"/></svg>本地曲谱</button>
+    <button id="cloudTab" aria-pressed="false" aria-controls="choir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a5 5 0 0 1-.4-10A7 7 0 0 1 19 10a4.6 4.6 0 0 1-1 9z"/></svg>云端曲谱</button>
+  </div>
   <input hidden id="fileScore" type="file" accept=".musicxml,.xml,.mxl,.pdf" multiple>
+  <section id="choir" hidden>
+    <div class="row"><div><h2><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="8" r="3.5"/><path d="M3 20v-2a7 5 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m3 3a5 5 0 0 1 3 5"/></svg>合唱团谱库</h2>
+    <p id="choirStatus" role="status">仅限成员访问</p></div>
+    <span id="accessLabel">仅限成员</span></div>
+    <div id="choirArea">
+      <p id="notLinked" hidden>请由团长或指挥按部署说明连接团谱库。未连接时，个人曲谱仍可照常练习。</p>
+      <form id="signIn" hidden>
+        <label>成员邮箱<input id="choirEmail" type="email" autocomplete="username" required></label>
+        <label>密码<input id="choirPass" type="password" autocomplete="current-password" required></label>
+        <button class="primary">登录</button>
+      </form>
+      <div id="memberTools" hidden>
+        <div class="buttons"><button id="reloadChoir">刷新曲目</button><button id="leaveChoir">退出登录</button></div>
+        <form id="publishScore" hidden><label>从本地曲谱库选择<select id="localChoice" required></select></label><button>发布到团谱库</button></form>
+        <p>点击下载会保留本地副本，退出账号后仍可练唱。共用设备请在练习后移除副本。</p>
+        <div id="choirList"></div>
+      </div>
+    </div>
+  </section>
+  <section id="localArea">
   <div id="dropScore">
-    <svg width="66" height="76" viewBox="0 0 66 76" aria-hidden="true"><rect x="4" y="8" width="48" height="60" rx="6" fill="#b0cec1" transform="rotate(-8 28 38)"/><rect x="12" y="6" width="48" height="61" rx="6" stroke="#80a993" fill="#fffefa"/><path d="M20 22h32M20 28h32M20 34h32M20 40h32M20 46h32" stroke="#ccdcd0"/><path d="M31 43V27l15-4v16" stroke="#155946" fill="none" stroke-width="2.5"/><path d="M31 27l15-4v5l-15 4" fill="#155946"/><g fill="#155946"><ellipse cx="27" cy="44" rx="5" ry="3.7"/><ellipse cx="42" cy="40" rx="5" ry="3.7"/></g></svg>
-    <div><h2>拖入乐谱，按声部练唱</h2><p>支持 MusicXML、XML、MXL 和五线谱 PDF。曲谱只保存在本机。</p>
+    <svg width="66" height="76" viewBox="0 0 66 76" aria-hidden="true"><rect x="4" y="8" width="48" height="60" rx="6" fill="#d6c2e6" transform="rotate(-8 28 38)"/><rect x="12" y="6" width="48" height="61" rx="6" stroke="#ab8ebe" fill="#fffdf8"/><path d="M20 22h32M20 28h32M20 34h32M20 40h32M20 46h32" stroke="#d8cedb"/><path d="M31 43V27l15-4v16" stroke="#5d377e" fill="none" stroke-width="2.5"/><path d="M31 27l15-4v5l-15 4" fill="#5d377e"/><g fill="#5d377e"><ellipse cx="27" cy="44" rx="5" ry="3.7"/><ellipse cx="42" cy="40" rx="5" ry="3.7"/></g></svg>
+    <div><h2>拖入乐谱，按声部练唱</h2><p>支持 MusicXML、XML、MXL 和五线谱 PDF。导入后保存在本机。</p>
     <p id="pdfInfo"></p></div>
     <button id="installOmr" hidden>下载识谱组件</button><button id="cancelOmr" hidden>取消识别</button>
   </div>
@@ -38,22 +62,36 @@
   <div class="row shelf"><h2 id="bookCount">曲目</h2><input type="search" id="findScore" placeholder="搜索曲名或作曲者" aria-label="搜索曲谱"></div>
   <div id="books"></div>
   <div class="row sample"><div><b>试唱示例　·　晚风</b><p>四声部合唱与钢琴　 /　8 小节　 /　4/4</p></div><button id="sample">打开示例</button></div>
+  </section>
 </section>
 <div class="layout"><div class="left">
 <article>
-<div id="bookBack" class="row" hidden><button id="shelf" class="link">‹　返回曲谱库</button><button id="exportScore">导出 MusicXML</button></div>
+<div id="bookBack" class="row" hidden>
+<button id="shelf" class="link">‹　返回曲谱库</button>
+<button id="exportScore">导出 MusicXML</button>
+<button id="sizeToggle" popovertarget="sizePanel">谱面尺寸</button>
+<button id="focusScore" aria-pressed="false" title="按 Esc 退出大谱面">放大看谱</button>
+</div>
+<div id="sizePanel" popover>
+<div class="row"><h2>谱面尺寸</h2><button id="sizeReset">恢复默认</button></div>
+<label><span class="row">宽度 · 占可用区域<output id="widthValue"></output></span><input type="range" id="scoreWidth" min="55" max="100" step="1"></label>
+<label><span class="row">高度 · 占窗口<output id="heightValue"></output></span><input type="range" id="scoreHeight" min="30" max="95" step="1"></label>
+<label><span class="row">音符大小<output id="zoomValue"></output></span><input type="range" id="scoreZoom" min="75" max="200" step="5"></label>
+<p>加宽后，右侧设置会自动移到下方。放大看谱时，谱面会铺满窗口。</p>
+<button class="primary" popovertarget="sizePanel" popovertargetaction="hide">完成</button>
+</div>
 <div class="row"><div><div class="eyebrow" id="tag"></div><h1 id="title"></h1></div><button id="new">换一题　↗</button></div>
 <div id="rhSwitch" hidden><button id="plain">敲节奏</button><button id="pitched">节奏＋音高</button></div>
 <p id="desc"></p>
+<details id="checksScore" hidden><summary id="checksTitle"></summary><p>仅标出时值、连线等疑点，保留原有拍位。点击小节可定位，核对后可在制谱软件中修订并重新导入。</p><div class="buttons" id="checksList"></div></details>
 <div id="bookNav" hidden class="row"><button id="prevBars">‹　上一段</button><b id="pageInfo"></b><button id="nextBars">下一段　›</button></div>
-<div class="paper"><div class="meta"><span id="key"></span><div id="turnPage" hidden><button id="pagePrev">上页</button><button id="pageNext">下页</button></div><span id="tempo"></span></div><div id="score"></div><div id="question" hidden>请听两个音，判断它们的音程</div></div>
+<div class="paper"><div class="meta"><span id="key"></span><div id="turnPage" hidden><button id="pagePrev">上页</button><button id="pageNext">下页</button></div><span id="tempo"></span></div><div id="score"></div></div>
 <div id="status" role="status"></div>
 <div id="tapPanel" hidden>
 <button id="tap" disabled>敲击　<kbd>F</kbd> / <kbd>J</kbd></button>
 <div id="tapResult" aria-live="polite"></div>
 </div>
 <div class="buttons"><button class="primary" id="go"></button><button id="bridge" hidden>只练转调两音</button><button id="listen">听示范</button><button id="reference">给起音</button><button id="halt" aria-label="停止">■ 停止</button></div>
-<div id="quiz" hidden></div>
 <div class="row line"><button class="link" id="show">查看提示</button><div id="marks"><button id="redo">再练一次</button> <button id="pass">唱准了 ✓</button></div></div>
 <div id="hint" hidden></div>
 </article>
@@ -95,6 +133,7 @@
 <button id="manual" aria-pressed="false">开始自主计时</button>
 <div class="row line"><h2>今日复习</h2><strong id="bad">0</strong></div><p id="reviewText"></p><button id="review">复习错题</button></article></aside>
 </div><footer>空格键　开始 / 停止　　　N　换一题　　　R　听示范</footer></main>
+<dialog id="shareConfirm" aria-labelledby="shareTitle"><h2 id="shareTitle">确认发布</h2><p id="shareText"></p><div class="buttons line"><button id="stopShare">取消</button><button id="yesShare" class="primary">确认发布</button></div></dialog>
 <dialog id="audioPanel" aria-labelledby="audioTitle">
 <div class="row"><h2 id="audioTitle">音频设置</h2><button id="closeAudio">完成</button></div>
 <p>点击授权后读取设备名称。刷新期间会短暂使用麦克风，不保存声音。</p>
@@ -109,5 +148,5 @@
 </dialog>
 <dialog id="editScore"><form><h2>管理曲谱</h2><label>曲名<input id="bookName" required maxlength="120"></label><p id="bookNotice"></p>
 <div class="row"><button type="button" id="removeScore">移出曲谱库</button><button type="button" id="cancelEdit">取消</button><button type="submit" id="saveBook">保存</button></div></form></dialog>
-<script src="vendor/vexflow.js"></script><script src="music.js"></script><script src="rhythm.js"></script><script src="rhythm-ui.js"></script><script src="score.js"></script><script src="sheet.js"></script><script src="book.js"></script><script src="lessons.js"></script><script src="app.js"></script><script src="devices.js"></script><script src="window.js"></script></body></html>
+<script src="vendor/vexflow.js"></script><script src="music.js"></script><script src="rhythm.js"></script><script src="rhythm-ui.js"></script><script src="score.js"></script><script src="sheet.js"></script><script src="book.js"></script><script src="lessons.js"></script><script src="app.js"></script><script src="devices.js"></script><script src="window.js"></script><script src="choir-config.js"></script><script src="choir.js"></script></body></html>
 

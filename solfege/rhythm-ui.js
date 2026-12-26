@@ -52,7 +52,7 @@ function showRhythm(){
   document.querySelector('.mic').hidden=!sing;
   $('go').textContent=sing?'▶　开始视唱':'▶　开始打拍';
   $('pass').textContent=sing?'唱准了 ✓':'完成 ✓';
-  $('tag').textContent=(reviewing?'错题复习　·　':'')+'05   /   节奏训练';
+  $('tag').textContent=(reviewing?'错题复习　·　':'')+'04   /   节奏训练';
   $('title').textContent=rhythmKinds[ex.type];
   $('desc').textContent=sing?'听主和弦、起音和一小节预备拍后视唱。可同时按 F 或 J 敲出每个音的起点。':'预备一小节后，按 F、J 或点击敲击区。每个音只敲一次，休止符留空。';
   const meterText=meters.length===1?meters[0]:ex.meters.join(' → ');
@@ -72,7 +72,7 @@ function drawRhythm(el){
   const w=Math.max(minW*cols,width),rh=sing?(names?166:148):116;
   const h=rh*4/cols+10;
   const renderer=new vf.Renderer(el,vf.Renderer.Backends.SVG);
-  renderer.resize(w,h);const ctx=renderer.getContext();ctx.setFillStyle('#19362f');ctx.setStrokeStyle('#19362f');
+  renderer.resize(w,h);const ctx=renderer.getContext();ctx.setFillStyle('#2b2236');ctx.setStrokeStyle('#2b2236');
   let idx=0;
   ex.bars.forEach((bar,j)=>{
     const first=j%cols===0,m=ex.meters[j],[num,den]=m.split('/').map(Number);
@@ -110,7 +110,7 @@ function drawRhythm(el){
   const svg=el.querySelector('svg');svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.style.height='auto';
   for(const {g} of drawn){
     const halo=document.createElementNS(svg.namespaceURI,'rect');
-    Object.entries({x:g.getAbsoluteX()-4,y:g.getYs()[0]-14,width:21,height:28,rx:6,fill:'#90d9aa',opacity:0}).forEach(([k,v])=>halo.setAttribute(k,v));
+    Object.entries({x:g.getAbsoluteX()-4,y:g.getYs()[0]-14,width:21,height:28,rx:6,fill:'#e0c2fc',opacity:0}).forEach(([k,v])=>halo.setAttribute(k,v));
     svg.insertBefore(halo,svg.firstChild);g.halo=halo;
   }
   light(active);paintResult();
@@ -176,7 +176,7 @@ function playRhythm(which){
   const event=(m,sec,dur,amp=.17,shape='triangle')=>tone(m,sec,dur,amp,shape);
   const at=(time,fn)=>timers.push(setTimeout(fn,Math.max(0,1000*(time-audio.currentTime+(audio.outputLatency||0)))));
   results=ex.notes.map(()=>[]);
-  clearTapResult();drawn.forEach(({g})=>{g.halo.setAttribute('fill','#90d9aa');g.halo.replaceChildren()});
+  clearTapResult();drawn.forEach(({g})=>{g.halo.setAttribute('fill','#e0c2fc');g.halo.replaceChildren()});
   if(ref){
     event(first.m,start,unit*1.8);$('status').textContent='听起音';light(ex.notes.indexOf(first));
   }else{

@@ -1,10 +1,13 @@
 'use strict';
-const $=id=>document.getElementById(id),tabs=[...$('tabs').children];
+const $=id=>document.getElementById(id),tabs=[];
+// Keep persisted mode numbers stable across upgrades.
+for(const button of $('tabs').children)tabs[Number(button.dataset.mode)]=button;
 const dateKey=()=>new Date().toLocaleDateString();
 function read(k){try{return JSON.parse(localStorage.getItem('muse2.'+k))}catch{return null}}
 function save(k,v){try{localStorage.setItem('muse2.'+k,JSON.stringify(v))}catch{}}
 const prefs=read('prefs')||{},daily=read('today')||{};
-let mode=prefs.mode||0,ex,answered=false,reviewing=false,active=-1,drawn=[],isPlaying=false,heard=false;
+if(daily.miss)daily.miss=daily.miss.filter(x=>tabs[x.mode]);
+let mode=tabs[prefs.mode]?prefs.mode:0,ex,reviewing=false,active=-1,drawn=[],isPlaying=false;
 let audio,bus,timers=[],version=0,stream,analyser,buffer,goal=null,results=[],micTimer,singing=false;
 const pad=n=>String(n).padStart(2,'0');
 let manual=false,lastTick=performance.now(),counting=false;
@@ -71,7 +74,7 @@ $('tonic').replaceChildren(new Option('随机 · 常用 7 调','common'),new Opt
 $('tonic').value='3';
 for(let id of settings)if(prefs[id]!=null)$(id)[$(id).type==='checkbox'?'checked':'value']=prefs[id];
 function config(){
-  tabs.forEach((b,i)=>b.classList.toggle('active',i===mode));
+  tabs.forEach((b,i)=>{b.classList.toggle('active',i===mode);b.setAttribute('aria-pressed',String(i===mode))});
   Book.configure(mode===5);
   $('classroom').hidden=mode!==6;
   if(mode===6){
@@ -84,14 +87,13 @@ function config(){
   if(mode===5)return Book.settings();
   $('pass').textContent='唱准了 ✓';
   $('bridge').hidden=mode!==2;
-  const pair=mode===0||mode===3;
+  const pair=mode===0;
   $('dirLabel').hidden=!pair;$('harmLabel').hidden=pair;
-  $('namesLabel').hidden=$('marks').hidden=$('listen').hidden=$('reference').hidden=$('show').hidden=mode===3;
-  $('typeTitle').textContent=['音程范围','旋律难度','转调方向','音程范围','节奏型'][mode];
-  options('type',mode===4?rhythmKinds:types[mode===3?0:mode]);
-  if(mode===3)$('type').options.length=2;
+  $('namesLabel').hidden=$('marks').hidden=$('listen').hidden=$('reference').hidden=$('show').hidden=false;
+  $('typeTitle').textContent=['音程范围','旋律难度','转调方向',,'节奏型'][mode];
+  options('type',mode===4?rhythmKinds:types[mode]);
   $('type').selectedIndex=+prefs['type'+mode]||0;
-  $('go').textContent=['▶　开始构唱','▶　开始视唱','▶　开始接唱','▶　播放音程','▶　开始练习'][mode];
+  $('go').textContent=['▶　开始构唱','▶　开始视唱','▶　开始接唱',,'▶　开始练习'][mode];
 }
 function remember(){
   for(let id of settings)prefs[id]=$(id).type==='checkbox'?$(id).checked:$(id).value;
@@ -117,50 +119,34 @@ function fresh(item){
     }else{
       ex=makeRhythm(selectedMeters(),+$('type').value,$('part').selectedIndex,start,$('spanChoice').selectedIndex,!!prefs.combined);
     }
-    $('quiz').hidden=true;
     showRhythm();return;
   }
   for(let i=0;i<10;i++){
     ex=item||makeExercise(mode,$('part').selectedIndex,start,+$('type').value,$('dir').selectedIndex);
     if(item||!old||old.notes.map(n=>n.m).join()!==ex.notes.map(n=>n.m).join())break;
   }
-  answered=heard=false;
   const {notes,k,pivot}=ex,a=notes[Math.max(0,pivot-1)],b=notes[pivot<0?1:pivot];
   const key=keyName;
-  $('tag').textContent=(reviewing?'错题复习　·　':'')+['01   /   音程构唱','02   /   声部视唱','03   /   转调接唱','04   /   音程听辨'][mode];
-  $('title').textContent=[leap(a,b),'四小节视唱',key(k)+' → '+key(b.k),'听辨两个音的距离'][mode];
-  $('desc').textContent=['听两拍起音，接着唱第二个音并保持两拍。最后听答案，对比音高。','先听主和弦和起音，数完四拍后唱全句。试着提前看下一拍。','听前两小节，从第三小节起接唱。留意调号变化，直接唱出新调第一音。','听完后选出音程。先判断两个音相隔多远，再分辨大小。'][mode];
+  $('tag').textContent=(reviewing?'错题复习　·　':'')+['01   /   音程构唱','02   /   声部视唱','03   /   转调接唱'][mode];
+  $('title').textContent=[leap(a,b),'四小节视唱',key(k)+' → '+key(b.k)][mode];
+  $('desc').textContent=['听两拍起音，接着唱第二个音并保持两拍。最后听答案，对比音高。','先听主和弦和起音，数完四拍后唱全句。试着提前看下一拍。','听前两小节，从第三小节起接唱。留意调号变化，直接唱出新调第一音。'][mode];
   $('key').textContent=key(k)+'　·　'+$('part').selectedOptions[0].text.slice(0,3);
   $('hint').hidden=true;$('show').textContent='查看提示';
   $('hint').textContent=mode===1?notes.map(n=>syll[n.deg]).join('  ·  '):a.name+'（'+syll[a.deg]+'） → '+b.name+'（'+syll[b.deg]+'）　'+leap(a,b)+'，相距 '+Math.abs(b.m-a.m)+' 个半音。';
-  $('status').textContent=['准备好后开始构唱，也可以先听示范。','准备好后开始视唱。','第 3 小节由你接唱。','点击播放，听完再作答。'][mode];
-  $('quiz').hidden=mode!==3;
-  if(mode===3){
-    const right=Math.abs(a.m-b.m),choices=ex.type===0?sizes.slice(0,5):sizes;
-    $('quiz').replaceChildren(...choices.map(v=>{
-      let btn=document.createElement('button');btn.textContent=intervals[v];btn.disabled=true;
-      btn.onclick=()=>{
-        if(answered||!heard)return;
-        answered=true;stop();mark(v===right);
-        btn.className=v===right?'correct':'wrong';
-        $('status').textContent=(v===right?'正确！':'答案是')+leap(a,b)+'　'+a.name+' → '+b.name;
-        $('quiz').children[choices.indexOf(right)].className='correct';render();
-      };return btn
-    }))
-  }
+  $('status').textContent=['准备好后开始构唱，也可以先听示范。','准备好后开始视唱。','第 3 小节由你接唱。'][mode];
   resetMeter();tempo();render();
 }
 function render(){
   if(mode===6){Lessons.draw();return}
   if(mode===5){Book.render();return}
   const el=$('score');el.replaceChildren();drawn=[];
-  el.hidden=mode===3&&!answered;$('question').hidden=!el.hidden;if(el.hidden)return;
+  el.hidden=false;
   if(mode===4){drawRhythm(el);return}
   const vf=Vex.Flow,renderer=new vf.Renderer(el,vf.Renderer.Backends.SVG);
   const {bars,part,notes}=ex,clef=part===3?'bass':'treble';
   const width=el.clientWidth||680,single=bars.length===1,cols=single?1:width<590?1:2;
   const w=single?Math.min(width,420):Math.max(320,width),rh=$('names').checked?150:132,h=single?154:rh*bars.length/cols;
-  renderer.resize(w,h);const ctx=renderer.getContext();ctx.setFillStyle('#19362f');ctx.setStrokeStyle('#19362f');
+  renderer.resize(w,h);const ctx=renderer.getContext();ctx.setFillStyle('#2b2236');ctx.setStrokeStyle('#2b2236');
   let index=0;
   bars.forEach((bar,j)=>{
     const first=j%cols===0,x=j%cols*(w-10)/cols+5,y=Math.floor(j/cols)*rh+(single?20:10);
@@ -176,7 +162,7 @@ function render(){
     const glyphs=bar.map(n=>{
       let key=letter[mod(n.x,7)].toLowerCase()+'/'+(Math.floor(n.x/7)+(part===2?1:0));
       let g=new vf.StaveNote({clef,keys:[key],duration:({2:'h',1:'q',0.5:'8'})[n.dur],auto_stem:true});
-      let color=index===ex.pivot&&mode!==3?'#bf5827':'#20362e';
+      let color=index===ex.pivot?'#a84421':'#2b2236';
       g.setStyle({fillStyle:color,strokeStyle:color});
       if($('names').checked)g.addModifier(new vf.Annotation(syll[n.deg]).setFont('Arial',13).setVerticalJustification(vf.Annotation.VerticalJustify.BOTTOM),0);
       drawn.push({g,color});index++;return g;
@@ -189,7 +175,7 @@ function render(){
   svg.style.height='auto';
   for(const {g} of drawn){
     const rect=document.createElementNS(svg.namespaceURI,'rect');
-    let y=g.getYs()[0];Object.entries({x:g.getAbsoluteX()-8,y:y-17,width:30,height:34,rx:8,fill:'#afe0bf',opacity:0}).forEach(([k,v])=>rect.setAttribute(k,v));
+    let y=g.getYs()[0];Object.entries({x:g.getAbsoluteX()-8,y:y-17,width:30,height:34,rx:8,fill:'#e0c2fc',opacity:0}).forEach(([k,v])=>rect.setAttribute(k,v));
     svg.insertBefore(rect,svg.firstChild);g.halo=rect;
   }
   light(active)
@@ -237,33 +223,28 @@ async function play(which){
     at(0,()=>$('status').textContent='主和弦');at(1,()=>$('status').textContent='起音');
     for(let j=0;j<4;j++)at(j+2,()=>$('status').textContent='预备　'+(j+1)+' / 4')
   }
-  if(!solo&&mode!==3)for(let j=lead?2:0;j<lead+total;j++){
+  if(!solo)for(let j=lead?2:0;j<lead+total;j++){
     if(j<lead||$('beat').checked)tone((j-lead)%4===0?89:84,t0+j*unit,.052,.056)
   }
   notes.forEach((n,i)=>{
     if((solo&&i)||(bridge&&i!==pivot-1&&i!==pivot))return;
     const b=solo?0:bridge?(i-pivot+1)*2:lead+n.start;
-    const sing=run&&mode!==3&&(mode===1||i>=pivot);
+    const sing=run&&(mode===1||i>=pivot);
     if(!sing)soundNote(n.m,b,solo||bridge?2:n.dur);
     if(!pair&&!solo&&$('harm').checked)n.harmony.forEach(m=>soundNote(m,b,n.dur,.064,'sine'));
     at(b,()=>{
       light(i);goal=sing?n.m:null;singing=sing;
-      $('status').textContent=bridge?(sing?'直接唱出新调第一音，保持两拍':'听旧调末音，两拍后接唱'):solo?'听起音':mode===3?'听音中…':(sing?'请唱':run?'听示范音':'示范')+'　'+(pair?(i+1)+' / 2':'第 '+(1+Math.floor(n.start/4))+' 小节　·　第 '+(1+n.start%4)+' 拍');
+      $('status').textContent=bridge?(sing?'直接唱出新调第一音，保持两拍':'听旧调末音，两拍后接唱'):solo?'听起音':(sing?'请唱':run?'听示范音':'示范')+'　'+(pair?(i+1)+' / 2':'第 '+(1+Math.floor(n.start/4))+' 小节　·　第 '+(1+n.start%4)+' 拍');
     })
   });
   let end=solo?2:lead+total;
-  if(pair&&run&&mode!==3){
+  if(pair&&run){
     soundNote(notes[pivot].m,end,2);at(end,()=>{goal=null;singing=false;$('status').textContent='核对目标音　'+notes[pivot].name});end+=2
   }
   at(end,()=>{
     isPlaying=false;tick();save('today',daily);singing=false;goal=null;light(-1);
-    if(mode===3){
-      heard=true;for(const btn of $('quiz').children)btn.disabled=false;
-      $('status').textContent=answered?$('hint').textContent:'请选择音程。';
-    }else{
       $('status').textContent=solo?'起音结束。':run?'练唱结束。可听示范核对，再记录结果。':'示范结束。';
       if(run&&stream)report(bridge);
-    }
   })
 }
 function resetMeter(){
@@ -319,13 +300,13 @@ $('redo').onclick=()=>{mark(false);play('go')};
 $('review').onclick=()=>fresh(daily.miss[0]);
 $('show').onclick=()=>{$('hint').hidden=!$('hint').hidden;$('show').textContent=$('hint').hidden?'查看提示':'收起提示'};
 window.addEventListener('keydown',e=>{
-  if(mode===6||document.querySelector('dialog[open]')||mode===5&&!Book.opened())return;
+  if(mode===6||document.querySelector('dialog[open],:popover-open')||mode===5&&!Book.opened())return;
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();isPlaying?stop():play('go')}
   if(e.code==='KeyN'&&mode!==5)fresh();
-  if(e.code==='KeyR')play(mode===3?'go':'demo');
+  if(e.code==='KeyR')play('demo');
 });
-window.addEventListener('resize',render);
+window.addEventListener('resize',()=>{if(mode!==5)render()});
 Book.init();initRhythm();config();fresh();
 
 

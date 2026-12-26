@@ -159,7 +159,7 @@ const Lessons=(()=>{
     example=[];halos=[];el.replaceChildren();
     const parts=lesson[3].split('|'),width=Math.max(el.clientWidth,parts.length*305),height=145;
     const renderer=new vf.Renderer(el,vf.Renderer.Backends.SVG);renderer.resize(width,height);
-    const ctx=renderer.getContext();ctx.setFillStyle('#19362f');ctx.setStrokeStyle('#19362f');
+    const ctx=renderer.getContext();ctx.setFillStyle('#2b2236');ctx.setStrokeStyle('#2b2236');
     let beat=0;
     parts.forEach((bar,j)=>{
       const meter=j&&opt.next||opt.meter||'4/4',key=j&&opt.nextKey||opt.key||'C';
@@ -203,7 +203,7 @@ const Lessons=(()=>{
     const svg=el.querySelector('svg');svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.style.height='auto';
     for(const {g} of example){
       const rect=document.createElementNS(svg.namespaceURI,'rect'),ys=g.getYs();
-      Object.entries({x:g.getAbsoluteX()-6,y:Math.min(...ys)-13,width:25,height:Math.max(...ys)-Math.min(...ys)+26,rx:6,fill:'#a9dbb9',opacity:0}).forEach(([k,v])=>rect.setAttribute(k,v));
+      Object.entries({x:g.getAbsoluteX()-6,y:Math.min(...ys)-13,width:25,height:Math.max(...ys)-Math.min(...ys)+26,rx:6,fill:'#e0c2fc',opacity:0}).forEach(([k,v])=>rect.setAttribute(k,v));
       svg.insertBefore(rect,svg.firstChild);halos.push(rect);
     }
   }

@@ -155,9 +155,10 @@ const Book=(()=>{
     }catch(e){warn(e)}finally{busy=false;$('importScore').disabled=$('installOmr').disabled=false}
   }
   function configure(on){
+    exitFocus();
     document.body.classList.toggle('bookMode',on);
     $('library').hidden=true;layout().hidden=false;document.querySelector('footer').hidden=on;
-    $('turnPage').hidden=true;
+    $('checksScore').hidden=$('turnPage').hidden=true;
     $('bookSettings').hidden=$('bookBack').hidden=$('bookNav').hidden=!on;
     $('new').hidden=$('marks').parentElement.hidden=on;
     if(!on&&prevSettings){
@@ -167,12 +168,13 @@ const Book=(()=>{
     if(on&&!prevSettings)prevSettings=now();
   }
   function settings(){
-    for(const id of ['keyLabel','partLabel','typeLabel','dirLabel','bridge','quiz','question','hint'])$(id).hidden=true;
+    for(const id of ['keyLabel','partLabel','typeLabel','dirLabel','bridge','hint'])$(id).hidden=true;
     for(const id of ['harmLabel','namesLabel','listen','reference','score'])$(id).hidden=false;
     $('go').textContent='▶　开始视唱';
   }
   function top(){document.querySelector('main').scrollTop=0;window.scrollTo(0,0)}
   function home(){
+    exitFocus();
     stop();current=music=null;$('library').hidden=false;layout().hidden=true;
     refresh().catch(warn);top();
   }
@@ -206,9 +208,17 @@ const Book=(()=>{
     if(rec.id!=='sample'&&rec.voices!==choices.length){
       rec.voices=choices.length;storage('put',rec).catch(warn);
     }
-    $('title').textContent=rec.title;$('tag').textContent='06　/　'+rec.source+'　·　'+choices.length+' 声部'+(keyboard&&singers.length?' ＋ 钢琴':'');
+    $('title').textContent=rec.title;$('tag').textContent='05　/　'+rec.source+'　·　'+choices.length+' 声部'+(keyboard&&singers.length?' ＋ 钢琴':'');
     $('desc').textContent=[rec.pdf?'PDF 自动识别，请核对声部、调号和音符。':'',data.warning,
       '听起音和预备拍后唱所选声部。勾选伴唱可听谱中其他声部。'].filter(Boolean).join('　');
+    const checks=$('checksScore');
+    checks.hidden=!data.issues.length;checks.open=false;
+    $('checksTitle').textContent='建议核对 '+data.issues.length+' 个小节';
+    $('checksList').replaceChildren(...data.issues.map(({bar,reason})=>{
+      const btn=node('button','第 '+(bar+1)+' 小节 · '+reason);
+      btn.onclick=()=>{checks.open=false;range(bar+1,bar+pageSize());$('bookNav').scrollIntoView({block:'center'})};
+      return btn;
+    }));
     $('voiceScore').replaceChildren(...choices.map(t=>new Option(t.name,data.tracks.indexOf(t))));
     $('pianoMode').options[0].disabled=!keyboard||!singers.length;
     $('fromBar').max=$('toBar').max=data.bars.length;
@@ -221,7 +231,7 @@ const Book=(()=>{
     if($('pianoMode').value==='full'&&$('pianoMode').options[0].disabled)$('pianoMode').value='off';
     $('harm').disabled=choices.length===1;
     if($('harm').disabled)$('harm').checked=false;
-    setRange();if(!adjusting)top();
+    resizeSheet(false);setRange();if(!adjusting)top();
   }
   function remember(){
     if(current)save('score-'+current.id,{...now(),size:pageSize(),visible:[...visible],
@@ -245,7 +255,56 @@ const Book=(()=>{
     ex.size=pageSize();staves();remember();tempo();render();
   }
   function range(a,b){$('fromBar').value=a;$('toBar').value=b;setRange()}
+  const defaultsSize={scoreWidth:74,scoreHeight:68,scoreZoom:120};
+  function resizeSheet(repaint=true){
+    const width=+$('scoreWidth').value,height=+$('scoreHeight').value;
+    const area=layout(),room=area.clientWidth;
+    area.classList.toggle('underScore',room*(1-width/100)<275);
+    area.style.setProperty('--sheet-width',width+'%');
+    area.style.setProperty('--sheet-height',height+'dvh');
+    $('widthValue').textContent=width+'%';
+    $('heightValue').textContent=height+'%';
+    $('zoomValue').textContent=$('scoreZoom').value+'%';
+    if(repaint!==false&&mode===5&&current)render();
+  }
+  function exitFocus(){
+    document.body.classList.remove('scoreFocus');
+    $('focusScore').textContent='放大看谱';
+    $('focusScore').setAttribute('aria-pressed','false');
+    $('scoreWidth').disabled=$('scoreHeight').disabled=false;
+    if($('sizePanel').matches(':popover-open'))$('sizePanel').hidePopover();
+  }
+  function initSize(){
+    const ids=Object.keys(defaultsSize);
+    let request;
+    const refresh=()=>{
+      save('sheetSize',Object.fromEntries(ids.map(k=>[k,+$(k).value])));
+      cancelAnimationFrame(request);request=requestAnimationFrame(resizeSheet);
+    };
+    const saved=read('sheetSize');
+    for(const k of ids){
+      $(k).value=saved?.[k]??defaultsSize[k];
+      $(k).oninput=refresh;
+    }
+    $('sizeReset').onclick=()=>{for(const k of ids)$(k).value=defaultsSize[k];refresh()};
+    $('focusScore').onclick=()=>{
+      if(document.body.classList.contains('scoreFocus'))exitFocus();
+      else{
+        document.body.classList.add('scoreFocus');
+        $('focusScore').textContent='退出放大';
+        $('focusScore').setAttribute('aria-pressed','true');
+        $('scoreWidth').disabled=$('scoreHeight').disabled=true;
+      }
+      resizeSheet();
+    };
+    window.addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&document.body.classList.contains('scoreFocus')&&!$('sizePanel').matches(':popover-open'))$('focusScore').click();
+    });
+    window.addEventListener('resize',()=>{if(mode===5&&current)resizeSheet()});
+    resizeSheet();
+  }
   function init(){
+    initSize();
     if(host){
       host.addEventListener('message',({data:s})=>{
         if(typeof s!=='string'||!s.startsWith('omr:'))return;
@@ -263,7 +322,7 @@ const Book=(()=>{
         }else if(s.startsWith('omr:error:')){download('error');$('installOmr').disabled=false;message(s.slice(10),true)}
       });
       host.postMessage('omr:check');
-      setTimeout(()=>{if(!connected)$('pdfInfo').textContent='当前窗口未连接识谱组件，请退出旧窗口并重新打开 2.4 版拾谱.exe。'},3500);
+      setTimeout(()=>{if(!connected)$('pdfInfo').textContent='当前窗口未连接识谱组件，请退出旧窗口并重新打开 2.5 版拾谱.exe。'},3500);
     }
     engineStatus();
     $('installOmr').onclick=()=>{message('');download('connect');host.postMessage('omr:install')};
@@ -274,7 +333,7 @@ const Book=(()=>{
     $('dropScore').ondragover=e=>{e.preventDefault();$('dropScore').classList.add('over')};
     $('dropScore').ondragleave=()=>$('dropScore').classList.remove('over');
     $('library').ondragover=e=>e.preventDefault();
-    $('library').ondrop=e=>{e.preventDefault();$('dropScore').classList.remove('over');importFiles([...e.dataTransfer.files])};
+    $('library').ondrop=e=>{e.preventDefault();$('dropScore').classList.remove('over');if(!$('localArea').hidden)importFiles([...e.dataTransfer.files])};
     $('findScore').oninput=list;
     $('sample').onclick=()=>{const xml=Score.sample();open({id:'sample',source:'示例',title:'晚风',xml},Score.parse(xml))};
     $('shelf').onclick=home;
@@ -285,12 +344,12 @@ const Book=(()=>{
     $('cancelEdit').onclick=()=>$('editScore').close();
     $('editScore').querySelector('form').onsubmit=async e=>{
       e.preventDefault();const title=$('bookName').value.trim();if(!title)return;
-      try{const rec=await storage('get',editing.id);rec.title=title;await storage('put',rec);$('editScore').close();await refresh()}
+      try{const rec=await storage('get',editing.id);rec.title=title;await storage('put',rec);await refresh();$('editScore').close()}
       catch(e){$('bookNotice').textContent=e.message}
     };
     $('removeScore').onclick=async()=>{
       if(!removeConfirm){removeConfirm=true;$('removeScore').textContent='确认移除';$('bookNotice').textContent='将删除库内副本。原文件不受影响，PDF 识别结果请先导出备份。';return}
-      try{await storage('delete',editing.id);save('score-'+editing.id,null);$('editScore').close();await refresh();message('已移除库内副本。')}
+      try{await storage('delete',editing.id);save('score-'+editing.id,null);await refresh();$('editScore').close();message('已移除库内副本。')}
       catch(e){$('bookNotice').textContent=e.message}
     };
     for(const k of fields.slice(0,4))$(k).onchange=()=>setRange(k);
@@ -309,5 +368,16 @@ const Book=(()=>{
       stop();ex.page+=id==='pagePrev'?-ex.size:ex.size;render();
     };
   }
-  return {init,configure,settings,home,remember,opened:()=>!!current,render:()=>{if(current)Sheet.draw()},play:which=>Sheet.play(which)};
+  async function downloadScore(xml,title){
+    if(typeof xml!=='string'||typeof title!=='string')throw Error('云端谱面数据不完整。');
+    const {rec,duplicate}=await storeScore(new TextEncoder().encode(xml),title+'.musicxml',false);
+    if(!duplicate){
+      rec.title=title.slice(0,120);rec.source='云端曲谱';await storage('put',rec);
+    }
+    $('findScore').value='';
+    await refresh();
+    return {rec,duplicate};
+  }
+  return {downloadScore,localList:()=>records.map(({id,title})=>({id,title})),localScore:id=>storage('get',id),
+    init,configure,settings,home,remember,opened:()=>!!current,render:()=>{if(current)Sheet.draw()},play:which=>Sheet.play(which)};
 })();

@@ -54,12 +54,56 @@ const Score=(()=>{
   const code=(p,s,v)=>JSON.stringify([p,s,v]);
   const sign=n=>['𝄫','♭','','♯','𝄪'][n+2]||'';
   const keyAcc=(letter,f)=>(f>0?'FCGDAEB':'BEADGCF').slice(0,Math.abs(f)).includes(letter)?Math.sign(f):0;
+  // MusicXML can encode divisi as independent timelines or simultaneous chord heads.
+  // A change of stem alone is not evidence of a second singer.
+  function section(label){
+    const s=label.normalize('NFKC').toUpperCase().replace(/SOPRANO|女高音?/g,'S').replace(/ALTO|女低音?/g,'A')
+      .replace(/TENOR|男高音?/g,'T').replace(/BASS|男低音?/g,'B').replace(/[\s.·,，、&+\/\-]/g,'');
+    const pair=/^([SATB])(?:1|I)([SATB])?(?:2|II)$/.exec(s);
+    if(pair)return [pair[1]+'1',(pair[2]||pair[1])+'2'];
+    if(/^[SATB]{2}$/.test(s)&&s[0]!==s[1])return [...s];
+    if(/^[SATB]$/.test(s))return [s+'1',s+'2'];
+    return null;
+  }
+  function connections(notes,issue){
+    const open=new Map();
+    for(let i=0;i<notes.length;i++){
+      const n=notes[i],a=notes[i-1];
+      if(n.rest)continue;
+      if(n.tieIn||a?.tieOut){
+        if(a&&!a.rest&&a.m===n.m&&Math.abs(a.start+a.dur-n.start)<eps){
+          n.tieIn=a.tieOut=true;
+        }else{
+          if(n.tieIn){n.tieIn=false;issue(n.bar,'延音线缺少同音起点')}
+          if(a?.tieOut){a.tieOut=false;issue(a.bar,'延音线缺少同音终点')}
+        }
+      }
+      for(const x of n.slurs.filter(x=>x.end)){
+        const first=open.get(x.id);
+        if(first){
+          (first.arcs??=[]).push({end:n.bar,at:n.t,side:first.sides[x.id]||x.side});
+          open.delete(x.id);
+        }else issue(n.bar,'连音线缺少起点');
+      }
+      for(const x of n.slurs.filter(x=>!x.end)){
+        if(open.has(x.id))issue(open.get(x.id).bar,'连音线缺少终点');
+        open.set(x.id,n);(n.sides??={})[x.id]=x.side;
+      }
+    }
+    for(const n of open.values())issue(n.bar,'连音线缺少终点');
+    for(let i=0;i<notes.length;i++)if(notes[i].tieOut&&!notes[i+1]?.tieIn){
+      notes[i].tieOut=false;issue(notes[i].bar,'延音线缺少终点');
+    }
+  }
   function parse(xml){
     const root=doc(xml),timewise=root.localName==='score-timewise';
     requireOk(timewise||root.localName==='score-partwise','这个 XML 不是 MusicXML 乐谱。请从制谱软件导出 MusicXML。');
+    const issues=new Map(),sections=new Map();
+    const issue=(j,reason)=>{if(!issues.has(j))issues.set(j,new Set());issues.get(j).add(reason)};
     const labels=new Map(),pianos=new Set(),parts=new Map(),groups=new Map(),bars=[],warnings=new Set();
     for(const part of root.querySelectorAll('part-list > score-part')){
       labels.set(part.id,txt(part,'part-name')||txt(part,'instrument-name'));
+      sections.set(part.id,section(txt(part,'part-abbreviation'))||section(labels.get(part.id)));
       const label=[txt(part,'part-name'),txt(part,'part-abbreviation'),txt(part,'instrument-name')].join(' ');
       if(/piano|pianoforte|klavier|钢琴|鋼琴|ピアノ|\b(pno|pian|pf|kbd)\b/i.test(label))pianos.add(part.id);
     }
@@ -84,8 +128,8 @@ const Score=(()=>{
       measures.forEach((measure,j)=>{
         requireOk(j<5000,'请分段导入超长乐谱。');
         const source=timewise?measure.parentNode:measure;
-        const b=bars[j]??={length:0,label:source.getAttribute('number')||String(j+1)};
-        let cursor=0,last=0;
+        const b=bars[j]??={length:0,implicit:source.getAttribute('implicit')==='yes',label:source.getAttribute('number')||String(j+1)};
+        let cursor=0,last=0,previousId,previousGroup;
         for(const el of measure.children){
           const tag=el.localName;
           if(tag==='harmony'){
@@ -116,20 +160,43 @@ const Score=(()=>{
           requireOk(b.length<=256,'小节长度超出范围。');
           if(tag==='forward'||!duration)continue;
           requireOk(++total<=120000,'谱面过长，请分段导入。');
-          const staff=txt(el,'staff','1'),voice=txt(el,'voice','1'),id=code(part,staff,voice);
+          const staff=txt(el,'staff',chord?previousGroup?.staff||'1':'1');
+          const voice=txt(el,'voice',chord?previousGroup?.voice||'1':'1'),id=code(part,staff,voice);
           const {clef,oct}=clefs.get(staff)||{clef:'treble',oct:0};
           const step=txt(el,'pitch step'),idx=letter.indexOf(step),o=num(el,'pitch octave',4),alter=Math.round(num(el,'pitch alter'));
           const rest=!step||idx<0||!!el.querySelector('rest');
           const m=12*(o+1)+natural[idx]+alter+transpose;
           if(!rest&&(!Number.isFinite(m)||m<0||m>127))continue;
-          if(!groups.has(id))groups.set(id,{part,staff,voice,events:[],name:labels.get(part)||('声部 '+(groups.size+1))});
+          if(rest&&(el.getAttribute('print-object')==='no'||el.getAttribute('print-spacing')==='no'))continue;
+          let g=chord&&id===previousId?previousGroup:null;
+          if(!g){
+            for(let layer=0;;layer++){
+              requireOk(layer<32,'同时发声数过多。');
+              const key=layer?code(part,staff,[voice,layer]):id;
+              if(!groups.has(key))groups.set(key,{part,staff,voice:layer?voice+'.'+(layer+1):voice,events:[],name:labels.get(part)||('声部 '+(groups.size+1))});
+              g=groups.get(key);
+              if(g.bar!==j){g.bar=j;g.intervals=[]}
+              // Only a genuine overlap after backup creates another timeline.
+              const overlap=g.intervals.filter(a=>a.t+eps<last+duration&&last+eps<a.t+a.dur);
+              if(!overlap.length)break;
+              if(rest&&overlap.some(a=>!a.rest)){g=null;break}
+              if(!rest&&overlap.every(a=>a.rest)){
+                overlap.forEach(a=>a.hidden=true);break;
+              }
+            }
+          }
+          if(!g)continue;
+          previousId=id;previousGroup=g;
           const n={bar:j,t:last,dur:duration,clef,oct,step,o,alter,m:rest?null:m,rest,
             name:rest?'休止':step+sign(alter)+o,lyric:txt(el,'lyric text').slice(0,32),type:txt(el,'type'),
             dots:el.querySelectorAll('dot').length,actual:num(el,'actual-notes'),normal:num(el,'normal-notes'),
-            tieIn:!!el.querySelector('tie[type="stop"],tied[type="stop"]'),tieOut:!!el.querySelector('tie[type="start"],tied[type="start"]')};
-          const g=groups.get(id),prev=g.events.at(-1);
-          if(prev&&prev[0].bar===j&&Math.abs(prev[0].t-last)<eps)prev.push(n);
-          else g.events.push([n]);
+            slurs:Array.from(el.querySelectorAll('notations slur')).filter(s=>['start','stop'].includes(s.getAttribute('type')))
+              .map(s=>({id:s.getAttribute('number')||'1',end:s.getAttribute('type')==='stop',side:s.getAttribute('placement')})),
+            tieIn:!!el.querySelector('tie[type="stop"],tied[type="stop"],tied[type="continue"]'),
+            tieOut:!!el.querySelector('tie[type="start"],tied[type="start"],tied[type="continue"]')};
+          const prev=g.events.at(-1);
+          if(chord&&prev&&prev[0].bar===j&&Math.abs(prev[0].t-last)<eps)prev.push(n);
+          else {g.events.push([n]);g.intervals.push(n)}
         }
         if(meter)b.meter??=meter;
         if(fifths!=null)b.fifths??=fifths;
@@ -139,7 +206,10 @@ const Score=(()=>{
     for(const b of bars){
       b.meter??={beats:4,val:4};b.fifths??=0;
       const {beats,val}=b.meter;
-      b.length=b.length||beats*4/val;b.start=time;time+=b.length;
+      const expected=beats*4/val;
+      if(b.length>expected+eps)issue(bars.indexOf(b),'时值超过拍号');
+      if(b.length&&b.length<expected-eps&&b!==bars[0]&&b!==bars.at(-1)&&!b.implicit)issue(bars.indexOf(b),'小节时值不足');
+      b.length=b.length||expected;b.start=time;time+=b.length;
     }
     const tracks=[];
     const all=[...groups.values()].filter(g=>g.events.some(c=>c.some(n=>!n.rest)));
@@ -147,28 +217,45 @@ const Score=(()=>{
       const same=all.filter(a=>a.part===g.part);
       const staff=new Set(same.map(a=>a.staff)).size>1?' · 谱表 '+g.staff:'';
       const voice=same.filter(a=>a.staff===g.staff).length>1?' · 声部 '+g.voice:'';
+      g.events=g.events.filter(c=>!c[0].hidden);
       const count=g.events.reduce((k,c)=>Math.max(k,c.length),1);
       requireOk(count<=32,'同时发声数过多。');
       g.events.sort((a,b)=>a[0].bar-b[0].bar||a[0].t-b[0].t);
       g.events.forEach(c=>c.sort((a,b)=>b.m-a.m));
+      const peers=same.filter(a=>a.staff===g.staff).sort((a,b)=>a.voice.localeCompare(b.voice,'en',{numeric:true}));
+      const sectionNames=sections.get(g.part);
+      const pair=sectionNames&&peers.length*count===2&&!pianos.has(g.part)&&!staff&&peers.every(x=>x===g||x.events.every(c=>c.length===1));
       for(let lane=0;lane<count;lane++){
-        const name=g.name+staff+voice+(count>1?' · '+(lane===0?'上声部':lane===count-1?'下声部':'中声部 '+lane):'');
+        const name=pair?sectionNames[peers.indexOf(g)+lane]:g.name+staff+voice+(count>1?' · '+(lane===0?'上声部':lane===count-1?'下声部':'中声部 '+lane):'');
         const notes=g.events.map(c=>{
           const n=c[Math.min(lane,c.length-1)],b=bars[n.bar],f=b.fifths;
           const sol=sign(n.alter-keyAcc(n.step,f))+syll[mod(letter.indexOf(n.step)-4*f,7)];
           return {...n,start:b.start+n.t,sol};
         });
+        if(!lane&&peers.length===1&&!pianos.has(g.part)){
+          for(const [i,n] of notes.entries()){
+            if(notes[i+1]?.bar!==n.bar&&n.t+n.dur<bars[n.bar].length-eps)
+              issue(n.bar,'声部比同小节其他声部短');
+          }
+        }
+        connections(notes,issue);
         const piano=pianos.has(g.part);
-        const staveName=g.name+(staff?(piano?(g.staff==='1'?' 右手':' 左手'):staff):'')+voice;
+        const staveName=pair&&peers.length===2?name:g.name+(staff?(piano?(g.staff==='1'?' 右手':' 左手'):staff):'')+voice;
         if(lane===0)notes.forEach((n,i)=>{n.chord=g.events[i].filter(a=>!a.rest).slice().reverse()});
         tracks.push({name,notes,piano,staveName,group:code(g.part,g.staff,g.voice),lane});
       }
     }
     requireOk(tracks.length,'未找到有音高的声部。请检查乐谱或换用清晰的五线谱。');
+    // For four unnamed vocal staves, give score-order suggestions without overwriting named parts.
+    const choir=tracks.filter(t=>!t.piano);
+    if(choir.length===4&&choir.every(t=>/^Voice$/i.test(t.name))&&new Set(choir.map(t=>t.group)).size===4){
+      choir.forEach((t,i)=>{t.name=t.staveName=['女高音 S','女低音 A','男高音 T','男低音 B'][i]+'（推测）'});
+      warnings.add('按谱表顺序推测 SATB，请核对');
+    }
     const names=new Set();
     tracks.forEach((t,i)=>{if(names.has(t.name))t.name+=' · '+(i+1);names.add(t.name)});
     const changes=harmony.filter(h=>bars[h.bar]).map(h=>({...h,start:bars[h.bar].start+h.t})).sort((a,b)=>a.start-b.start);
-    return {title:txt(root,'work-title')||txt(root,'movement-title'),author:txt(root,'creator[type="composer"]'),bars,tracks,changes,warning:[...warnings].join('，')};
+    return {title:txt(root,'work-title')||txt(root,'movement-title'),author:txt(root,'creator[type="composer"]'),bars,tracks,changes,issues:[...issues].sort((a,b)=>a[0]-b[0]).map(([bar,reasons])=>({bar,reason:[...reasons].join('、')})),warning:[...warnings].join('，')};
   }
   function sample(){
     const voices=['女高音 S','女低音 A','男高音 T','男低音 B'];

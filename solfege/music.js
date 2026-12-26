@@ -23,7 +23,7 @@ function makeExercise(mode,part,k,type,dir){
   let [lo,hi]=ranges[part], pool=[];
   for(let x=14;x<42;x++){const n=note(k,x);if(n.m>=lo&&n.m<=hi)pool.push(n)}
   let bars=[],cut=-1;
-  if(mode===0||mode===3){
+  if(mode===0){
     let span=type===0?pick([1,2,3,4,5]):type===1?pick(sizes):sizes[type-2],sign=dir===0?pick([-1,1]):dir===1?1:-1;
     let pairs=pool.flatMap(a=>pool.filter(b=>b.m-a.m===span*sign).map(b=>[a,b]));
     let [a,b]=pick(pairs);a.dur=b.dur=2;
