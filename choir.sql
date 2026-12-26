@@ -24,7 +24,7 @@ declare
   sid text := split_part(lower(new.email),'@',1);
   activation text := upper(trim(new.raw_user_meta_data->>'activation_code'));
 begin
-  if new.email is null or new.email !~ '^[0-9]{5,20}@members[.]muse[.]invalid$'
+  if new.email is null or new.email !~ '^[0-9]{5,20}@shu[.]edu[.]cn$'
      or new.encrypted_password is null or coalesce(new.is_anonymous,false) then
     raise exception 'Registration unavailable';
   end if;
