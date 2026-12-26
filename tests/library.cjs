@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=requ
  await p.goto(pathToFileURL(path.resolve(process.argv[2]||'solfege/index.html')).href);
  p.setDefaultTimeout(5000);
  const shot=n=>p.screenshot({path:'work/ear-test/'+n+'.png'});
- const open=async()=>{await p.evaluate(()=>document.body.classList.add('desktop'));await p.click('#tabs button:nth-child(6)')};
+ const open=async()=>{await p.evaluate(()=>document.body.classList.add('desktop'));await p.click('#tabs button[data-mode="5"]')};
  const file=(name,xml)=>p.setInputFiles('#fileScore',{name,mimeType:'application/xml',buffer:Buffer.from(xml)});
  await open();await p.click('#sample');await p.selectOption('#voiceScore','2');await p.check('#names');
  console.log('sample',await p.evaluate(()=>[ex.music.tracks.map(t=>t.name),drawn.length,ex.notes.length,$('status').innerText]));
@@ -52,7 +52,7 @@ const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=requ
  await p.reload();await open();await p.waitForSelector('.song');assert.equal(await p.locator('.song').count(),2);
  await shot('library');await p.fill('#findScore','晚风');await p.click('.song');await p.waitForSelector('#voiceScore:visible');assert.equal(await p.inputValue('#voiceScore'),'3');assert.equal(await p.inputValue('#fromBar'),'5');
  await p.click('#allBars');assert.equal(await p.inputValue('#toBar'),'8');
- await p.click('#shelf');await p.click('.manage');await p.fill('#bookName','改名');await p.click('#saveBook');await p.fill('#findScore','改名');await p.click('.manage');await p.click('#removeScore');await p.click('#removeScore');await p.waitForSelector('text=已移除库内副本。');
+ await p.click('#shelf');await p.click('.manage');await p.fill('#bookName','改名');await p.click('#saveBook');await p.waitForSelector('#editScore',{state:'hidden'});await p.fill('#findScore','改名');await p.click('.manage');await p.click('#removeScore');await p.click('#removeScore');await p.waitForSelector('text=已移除库内副本。');
  await file('invalid.xml','<foo/>');await p.waitForSelector('#importInfo.warn');console.log(await p.innerText('#importInfo'));
  if(process.argv[3]){
   await p.setInputFiles('#fileScore',process.argv[3]);await p.waitForSelector('#voiceScore:visible');
@@ -63,14 +63,14 @@ const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=requ
   await p.click('#pagePrev');assert.equal(await p.evaluate(()=>drawn.length),40);
  }
  await p.click('#tabs button:first-child');assert(await p.isVisible('#typeLabel'));assert(await p.evaluate(()=>mode===0&&drawn.length===2));
- await p.click('#tabs button:nth-child(5)');
+ await p.click('#tabs button[data-mode="4"]');
  await p.evaluate(()=>{window.hits=0;const f=playTap;playTap=(...args)=>{hits++;f(...args)}});
  await p.click('#go');await p.waitForFunction(()=>!!tapRun);
  await p.keyboard.press('f');await p.keyboard.press('j');await p.click('#tap');assert.equal(await p.evaluate(()=>hits),3);
  await p.uncheck('#drum');await p.keyboard.press('f');assert.equal(await p.evaluate(()=>hits),3);
  const drum=await p.evaluate(async()=>{const ctx=new OfflineAudioContext(1,9600,48000);playTap(ctx,ctx.destination);const arr=(await ctx.startRendering()).getChannelData(0);return [Math.max(...arr),Math.max(...arr.slice(4600))]});
  console.log('drum',drum);assert(drum[0]>.04&&drum[0]<.08&&drum[1]===0);
- await p.click('#halt');await p.reload();await p.click('#tabs button:nth-child(5)');assert(!(await p.isChecked('#drum')));
+ await p.click('#halt');await p.reload();await p.click('#tabs button[data-mode="4"]');assert(!(await p.isChecked('#drum')));
  assert.deepEqual(errors,[]);console.log('PASS');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
