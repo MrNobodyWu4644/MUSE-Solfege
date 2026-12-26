@@ -322,7 +322,7 @@ const Book=(()=>{
         }else if(s.startsWith('omr:error:')){download('error');$('installOmr').disabled=false;message(s.slice(10),true)}
       });
       host.postMessage('omr:check');
-      setTimeout(()=>{if(!connected)$('pdfInfo').textContent='当前窗口未连接识谱组件，请退出旧窗口并重新打开 2.5 版拾谱.exe。'},3500);
+      setTimeout(()=>{if(!connected)$('pdfInfo').textContent='当前窗口未连接识谱组件，请退出旧窗口并重新打开 2.6 版拾谱.exe。'},3500);
     }
     engineStatus();
     $('installOmr').onclick=()=>{message('');download('connect');host.postMessage('omr:install')};

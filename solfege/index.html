@@ -2,9 +2,11 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#5d377e"><title>拾谱 · 合唱视唱练耳</title><link rel="icon" href="../desktop/muse.ico"><link rel="stylesheet" href="style.css">
 </head><body>
-<header><div class="wrap top"><div class="brand"><svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true"><path d="M5 4v12a11 11 0 0 0 22 0V4M16 26v7" fill="none" stroke="#fff9e9" stroke-width="3" stroke-linecap="round"/><path d="M16 4v11" stroke="#fff9e9" stroke-width="3" stroke-linecap="round"/><ellipse cx="13" cy="16" rx="4.5" ry="3.5" transform="rotate(-25 13 16)" fill="#fff9e9"/></svg>拾谱</div>
+<header><div class="wrap top"><div class="brand"><img src="dreamon.png" width="46" height="46" alt="上海大学Dreamon学生合唱团团徽">拾谱</div>
 <nav id="tabs" aria-label="选择训练项目"><button data-mode="0">音程构唱</button><button data-mode="1">声部视唱</button><button data-mode="2">转调接唱</button><button data-mode="4">节奏训练</button><button data-mode="5">曲谱库</button><button data-mode="6">乐理课堂</button></nav>
-<div class="daily">今日 <strong id="count">0</strong> 题 <span id="clock" title="当前电脑时间">现在 <time id="localTime">--:--</time></span></div></div></header>
+<div class="daily">今日 <strong id="count">0</strong> 题 <span id="clock" title="当前电脑时间">现在 <time id="localTime">--:--</time></span></div>
+<button id="myAccount" aria-haspopup="dialog"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 6 0 0 1 16 0v1"/></svg>我的<span id="signedDot" hidden></span></button></div></header>
+<div id="choirMark" aria-hidden="true">上海大学Dreamon学生合唱团专用</div>
 <main class="wrap">
 <section id="classroom" hidden>
   <aside id="contents"><div class="row"><h2>乐理课堂</h2><small id="learnCount"></small></div>
@@ -33,12 +35,7 @@
     <p id="choirStatus" role="status">仅限成员访问</p></div>
     <span id="accessLabel">仅限成员</span></div>
     <div id="choirArea">
-      <p id="notLinked" hidden>请由团长或指挥按部署说明连接团谱库。未连接时，个人曲谱仍可照常练习。</p>
-      <form id="signIn" hidden>
-        <label>成员邮箱<input id="choirEmail" type="email" autocomplete="username" required></label>
-        <label>密码<input id="choirPass" type="password" autocomplete="current-password" required></label>
-        <button class="primary">登录</button>
-      </form>
+      <button id="toLogin" class="primary">登录或创建账号</button>
       <div id="memberTools" hidden>
         <div class="buttons"><button id="reloadChoir">刷新曲目</button><button id="leaveChoir">退出登录</button></div>
         <form id="publishScore" hidden><label>从本地曲谱库选择<select id="localChoice" required></select></label><button>发布到团谱库</button></form>
@@ -133,6 +130,34 @@
 <button id="manual" aria-pressed="false">开始自主计时</button>
 <div class="row line"><h2>今日复习</h2><strong id="bad">0</strong></div><p id="reviewText"></p><button id="review">复习错题</button></article></aside>
 </div><footer>空格键　开始 / 停止　　　N　换一题　　　R　听示范</footer></main>
+<dialog id="adminWindow" aria-label="管理中心"><iframe title="合唱团管理中心" id="adminFrame"></iframe></dialog>
+<dialog id="account" aria-labelledby="accountTitle">
+  <div class="row"><h2 id="accountTitle">我的</h2><button id="accountClose" aria-label="关闭个人资料">关闭</button></div>
+  <div class="who"><img src="dreamon.png" alt="" width="62" height="62"><div><strong id="memberName">上海大学Dreamon学生合唱团</strong><p id="memberType">首次使用请创建账号</p></div></div>
+  <div id="profile" hidden>
+    <dl><dt>学号</dt><dd id="memberId"></dd><dt>校园邮箱</dt><dd id="campusMail"></dd><dt>权限</dt><dd id="memberRole"></dd><dt>本机登录</dt><dd id="sessionInfo"></dd></dl>
+    <button class="primary" id="openAdmin" hidden>进入管理中心　↗</button>
+    <div class="buttons"><button id="goCloud" class="primary">进入云端曲谱</button><button id="signOut">退出登录</button></div>
+  </div>
+  <form id="signIn">
+    <div class="accountTabs" role="group" aria-label="登录方式"><button type="button" id="loginMode" aria-pressed="true">学号登录</button><button type="button" id="createMode" aria-pressed="false">首次创建账号</button></div>
+    <label>学号<input id="studentId" required inputmode="numeric" autocomplete="username" pattern="[0-9]{5,20}" maxlength="20" placeholder="请输入学号" title="请填写 5 至 20 位数字学号"></label>
+    <p id="mailPreview" hidden></p>
+    <label id="initialLabel" hidden>一次性初始码<input id="initialCode" required disabled autocomplete="one-time-code" maxlength="32" placeholder="由团内名单负责人单独发放"></label>
+    <label><span id="passLabel">密码</span><input id="choirPass" type="password" required autocomplete="current-password" maxlength="72" placeholder="请输入密码"></label>
+    <label id="repeatLabel" hidden>确认密码<input id="repeatPass" type="password" required disabled autocomplete="new-password" maxlength="72" placeholder="再次输入密码"></label>
+    <label class="inline"><input id="rememberMe" type="checkbox">记住我 14 天</label>
+    <p class="safeDevice">仅在自己的设备上勾选。共用设备请在练习后退出。</p>
+    <button class="primary" id="submitAuth">登录</button>
+  </form>
+  <p id="accountStatus" role="status" aria-live="polite"></p>
+  <details id="roleGuide"><summary>权限与使用指南</summary>
+    <p><b>访客</b>　可用本地曲谱、常规练习和乐理课堂。首次登录请向名单负责人领取个人初始码。</p>
+    <p><b>团员</b>　进入「曲谱库 → 云端曲谱」，点击下载，再到本地曲谱选择声部练唱。</p>
+    <p><b>管理员</b>　先导入并核对本地曲谱，在云端曲谱中选择并确认发布。点击「我的 → 进入管理中心」维护普通团员和团谱。管理员权限仅由项目所有者指定。</p>
+    <p>忘记密码、遗失初始码或个人资料有误，请联系名单负责人。退出账号不会清除下载的曲谱。</p>
+  </details>
+</dialog>
 <dialog id="shareConfirm" aria-labelledby="shareTitle"><h2 id="shareTitle">确认发布</h2><p id="shareText"></p><div class="buttons line"><button id="stopShare">取消</button><button id="yesShare" class="primary">确认发布</button></div></dialog>
 <dialog id="audioPanel" aria-labelledby="audioTitle">
 <div class="row"><h2 id="audioTitle">音频设置</h2><button id="closeAudio">完成</button></div>
@@ -148,5 +173,5 @@
 </dialog>
 <dialog id="editScore"><form><h2>管理曲谱</h2><label>曲名<input id="bookName" required maxlength="120"></label><p id="bookNotice"></p>
 <div class="row"><button type="button" id="removeScore">移出曲谱库</button><button type="button" id="cancelEdit">取消</button><button type="submit" id="saveBook">保存</button></div></form></dialog>
-<script src="vendor/vexflow.js"></script><script src="music.js"></script><script src="rhythm.js"></script><script src="rhythm-ui.js"></script><script src="score.js"></script><script src="sheet.js"></script><script src="book.js"></script><script src="lessons.js"></script><script src="app.js"></script><script src="devices.js"></script><script src="window.js"></script><script src="choir-config.js"></script><script src="choir.js"></script></body></html>
+<script src="vendor/vexflow.js"></script><script src="music.js"></script><script src="rhythm.js"></script><script src="rhythm-ui.js"></script><script src="score.js"></script><script src="sheet.js"></script><script src="book.js"></script><script src="lessons.js"></script><script src="app.js"></script><script src="devices.js"></script><script src="window.js"></script><script src="choir-config.js"></script><script src="session.js"></script><script src="choir.js"></script></body></html>
 

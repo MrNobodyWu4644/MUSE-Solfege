@@ -1,2 +1,5 @@
-// 只填 Supabase 项目 URL 和 sb_publishable_ 开头的公开密钥。留空时禁用云端。
-window.choirConfig=Object.freeze({url:'',publishableKey:''});
+// 客户端只使用项目公开密钥。数据库按当前成员的会话和角色授权。
+window.choirConfig=Object.freeze({
+  url:'https://jllxsinivpyvyykqwxyz.supabase.co',
+  publishableKey:'sb_publishable_10LIjOTEdvSHFaIczVKWqg_HorQ1dh2'
+});

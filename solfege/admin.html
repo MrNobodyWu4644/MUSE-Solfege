@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>管理中心 · 拾谱</title><link rel="icon" href="dreamon.png"><link rel="stylesheet" href="admin.css">
+</head><body>
+<header><div class="wrap row"><div class="row"><img src="dreamon.png" alt="上海大学Dreamon学生合唱团团徽" width="42" height="42"><b>拾谱　/　管理中心</b></div><button id="back">返回拾谱</button></div></header>
+<main class="wrap">
+<section id="login" hidden>
+  <h1>管理员登录</h1><p>使用已激活的管理员账号。首次注册请返回拾谱，点击右上角「我的」。</p>
+  <form id="credentials">
+    <label>学号<input required maxlength="20" pattern="[0-9]{5,20}" inputmode="numeric" autocomplete="username" id="sid"></label>
+    <label>密码<input type="password" required autocomplete="current-password" id="password"></label>
+    <label class="row"><input type="checkbox" id="remember">记住我 14 天</label>
+    <button class="primary">登录管理中心</button>
+  </form>
+</section>
+<div class="row identity"><p id="status" role="status">正在核对管理员权限…</p><button id="logout" hidden>退出登录</button></div>
+<section id="panel" hidden>
+  <div class="row heading"><h1>合唱团管理</h1><button id="reload">刷新</button></div>
+  <nav class="row" aria-label="管理项目"><button id="members" aria-pressed="true">成员名单</button><button id="scores" aria-pressed="false">团内曲谱</button></nav>
+  <div id="people">
+    <div class="row tools"><input id="search" type="search" placeholder="搜索学号或姓名" aria-label="搜索学号或姓名">
+    <select id="filter" aria-label="筛选成员"><option value="">全部状态</option><option>待注册</option><option>已注册</option><option>已停用</option><option>管理员</option></select>
+    <button class="primary" id="add">＋ 录入团员</button></div>
+    <p id="summary"></p>
+    <div class="list" id="roster"></div>
+    <details><summary>如何发放初始码和管理权限</summary><p>录入团员后，请私下发放初始码。已发放的码不再显示。未注册团员可以重发，旧码立即失效。停用后不能访问团谱，已下载的本地副本会保留。</p><p>只能在这里管理普通团员。添加管理员或变更管理员权限须由数据库负责人操作。请勿对外分享名单。</p></details>
+  </div>
+  <div id="library" hidden>
+    <div class="row"><button class="primary" id="uploadButton">＋ 发布团谱</button><input id="file" hidden type="file" accept=".mxl,.xml,.musicxml"></div>
+    <p>支持 MusicXML、XML、MXL，单谱解压后不超过 8 MB。PDF 请先在桌面端识别、核对，再从本地曲谱发布。下架后停止新的下载，已经下载的副本仍可练习。</p>
+    <div class="list" id="scoresList"></div>
+  </div>
+</section>
+</main>
+<dialog id="edit" aria-labelledby="editTitle">
+  <h2 id="editTitle"></h2><p id="editHint"></p>
+  <form id="operation">
+    <label id="idBox">学号<input id="number" inputmode="numeric" pattern="[0-9]{5,20}" maxlength="20" title="请填写 5 至 20 位数字学号" required></label>
+    <label id="nameBox">姓名<input id="fullName" required maxlength="80"></label>
+    <p role="status" id="opStatus"></p>
+    <div class="row"><button type="button" id="cancel">取消</button><button class="primary" id="apply">确认</button></div>
+  </form>
+</dialog>
+<dialog id="issued" aria-labelledby="issuedTitle">
+  <h2 id="issuedTitle">一次性初始码</h2><p id="issuedFor"></p>
+  <code id="code"></code><p id="copyHint" role="status">请单独交给本人。关闭后不再显示，注册成功后失效。</p>
+  <div class="row"><button id="copy">复制初始码</button><button class="primary" id="done">已妥善保存</button></div>
+</dialog>
+<footer>上海大学Dreamon学生合唱团专用</footer>
+<script src="music.js"></script><script src="score.js"></script><script src="choir-config.js"></script><script src="session.js"></script><script src="admin.js"></script>
+</body></html>

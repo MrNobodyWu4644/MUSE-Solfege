@@ -23,7 +23,7 @@ function initRhythm(){
   };
   $('tap').onpointerdown=e=>{if(e.button===0){e.preventDefault();tapNow(e)}};
   window.addEventListener('keydown',e=>{
-    if(mode!==4||e.repeat||e.altKey||e.metaKey||e.ctrlKey||$('audioPanel').open)return;
+    if(mode!==4||e.repeat||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]'))return;
     if(['KeyF','KeyJ'].includes(e.code)&&tapRun){e.preventDefault();tapNow(e)}
   });
 }

@@ -1,60 +1,96 @@
 'use strict';
 (()=>{
-  const {url='',publishableKey=''}=window.choirConfig||{};
-  const linked=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)&&/^sb_publishable_[\w-]+$/.test(publishableKey);
-  let token='',role='',busy=false;
+  const api=ChoirSession,request=api.request;
+  const account=$('account');
+  let role='',busy=false,creating=false;
   const say=text=>$('choirStatus').textContent=text;
-  const status=()=>say(role?(role==='admin'?'管理员 · 可从本地曲谱库发布':'团员 · 可下载曲谱到本机'):linked?'使用合唱团分配的账号登录。':'暂未连接团谱服务。');
+  const status=()=>say(role?(role==='admin'?'管理员 · 可从本地曲谱库发布':'团员 · 可下载曲谱到本机'):api.linked?'登录后可下载团内曲谱。':'暂未连接团谱服务。');
   const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
   function choices(){
     const items=Book.localList();
     $('localChoice').replaceChildren(new Option(items.length?'选择一份已核对的曲谱':'请先在本地曲谱中导入',''),...items.map(r=>new Option(r.title,r.id)));
   }
   function view(){
-    $('signIn').hidden=!linked||!!role;
-    $('memberTools').hidden=!role;
-    $('publishScore').hidden=role!=='admin';
-    $('notLinked').hidden=linked;
+    const me=api.member;
+    role=me?.role||'';
+    $('toLogin').hidden=!!me||!api.linked;
+    $('signIn').hidden=!!me||!api.linked;
+    $('profile').hidden=$('memberTools').hidden=$('signedDot').hidden=!me;
+    $('openAdmin').hidden=$('publishScore').hidden=role!=='admin';
     $('accessLabel').textContent=role==='admin'?'管理员':role?'团员':'仅限成员';
-    if(role==='admin')choices();
+    $('memberName').textContent=me?.full_name||'上海大学Dreamon学生合唱团';
+    $('memberType').textContent=me?'上海大学Dreamon学生合唱团':api.linked?'首次使用请创建账号':'暂未连接团谱服务';
+    $('memberId').textContent=me?.student_id||'';
+    $('campusMail').textContent=me?me.student_id+'@shu.edu.cn':'';
+    $('memberRole').textContent=me?$('accessLabel').textContent:'';
+    $('sessionInfo').textContent=me?(me.remember?'记住至 '+new Date(me.until).toLocaleString('zh-CN',{hour12:false}):'仅本次使用'):'';
+    if(!me){
+      $('choirList').replaceChildren();$('localChoice').replaceChildren();
+      if($('shareConfirm').open)$('shareConfirm').close();
+    }
+    if(role!=='admin'&&$('adminWindow').open)$('adminWindow').close();
     status();
   }
+  function authMode(create){
+    creating=create;
+    $('mailPreview').hidden=!creating;$('studentId').oninput();
+    $('loginMode').setAttribute('aria-pressed',String(!create));
+    $('createMode').setAttribute('aria-pressed',String(create));
+    $('initialLabel').hidden=$('initialCode').disabled=$('repeatLabel').hidden=$('repeatPass').disabled=!create;
+    $('passLabel').textContent=create?'设置密码':'密码';
+    $('choirPass').placeholder=create?'至少 8 个字符':'请输入密码';
+    $('choirPass').autocomplete=create?'new-password':'current-password';
+    $('submitAuth').textContent=create?'创建账号并登录':'登录';
+    $('accountStatus').textContent='';
+    clearInputs();
+  }
+  function clearInputs(){
+    for(const k of ['choirPass','repeatPass','initialCode'])$(k).value='';
+  }
+  function showAccount(){
+    if(!account.open){authMode(false);account.showModal()}
+    if(api.pending&&!busy)task(()=>api.profile());
+  }
+  $('studentId').oninput=()=>{
+    const id=$('studentId').value.trim();
+    $('mailPreview').textContent=/^[0-9]{5,20}$/.test(id)?'校园邮箱　'+id+'@shu.edu.cn':'自动匹配学号对应的校园邮箱，无需另填。';
+  };
+  $('loginMode').onclick=()=>authMode(false);
+  $('createMode').onclick=()=>authMode(true);
+  $('myAccount').onclick=$('toLogin').onclick=showAccount;
+  $('accountClose').onclick=()=>account.close();
+  account.onclose=()=>{clearInputs();$('studentId').value='';$('rememberMe').checked=false};
+  $('goCloud').onclick=()=>{account.close();tabs[5].click();showCloud(true)};
+  window.ChoirSession=api;
+  $('openAdmin').onclick=()=>{
+    if(api.member?.role!=='admin')return;
+    account.close();stop();
+    $('adminFrame').src='admin.html';$('adminWindow').showModal();
+  };
+  $('adminWindow').onclose=()=>{
+    $('adminFrame').removeAttribute('src');
+    if(!$('choir').hidden&&role)task(refresh);
+  };
+  window.addEventListener('message',e=>{
+    if(e.source===$('adminFrame').contentWindow&&(e.origin===location.origin||location.protocol==='file:')&&e.data==='muse-admin-close')$('adminWindow').close();
+  });
+  window.addEventListener('choir-session',view);
   function showCloud(on){
     $('localArea').hidden=$('importScore').hidden=on;
     $('choir').hidden=!on;
     $('localTab').setAttribute('aria-pressed',String(!on));
     $('cloudTab').setAttribute('aria-pressed',String(on));
-    if(!on)$('choirPass').value='';
-    if(on&&role==='admin')choices();
+    if(on&&api.pending&&!busy)task(refresh);
   }
   $('cloudTab').onclick=()=>showCloud(true);
   $('localTab').onclick=()=>showCloud(false);
-  function clear(){
-    role=token='';$('choirPass').value=$('choirEmail').value='';
-    $('choirList').replaceChildren();$('localChoice').replaceChildren();view();
-  }
-  async function request(path,body){
-    if(!linked)throw Error('团谱服务尚未配置。');
-    const headers={apikey:publishableKey};
-    if(token)headers.Authorization='Bearer '+token;
-    if(body)headers['Content-Type']='application/json';
-    const response=await fetch(url+path,{method:body?'POST':'GET',headers,body:body&&JSON.stringify(body),
-      cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(35000)});
-    if(!response.ok){
-      if(path.startsWith('/auth/v1/token'))throw Error('无法登录，请核对邮箱、密码或联系管理员。');
-      if([401,403].includes(response.status)){clear();throw Error('会话过期或权限不足，请重新登录。')}
-      if(response.status===409)throw Error('这份曲谱已在团谱库中。');
-      throw Error('云端请求失败（'+response.status+'），请检查团谱配置或稍后重试。');
-    }
-    return response.status===204||response.status===201?null:response.json();
-  }
   async function task(run){
     if(busy)return;
     busy=true;
-    const lock=value=>$('choir').querySelectorAll('button, input, select').forEach(b=>b.disabled=value);
+    const lock=value=>document.querySelectorAll('#choir button,#choir select,#signIn button,#profile button').forEach(b=>b.disabled=value);
     lock(true);
     try{await run()}
-    catch(e){say(e instanceof TypeError||e.name==='TimeoutError'?'暂时无法连接团谱服务，请检查网络后重试。':e.message)}
+    catch(e){say(e.message);$('accountStatus').textContent=e.message}
     finally{busy=false;lock(false)}
   }
   async function download(row,button){
@@ -67,9 +103,8 @@
   }
   async function refresh(){
     say('正在核对成员身份…');
-    const [me]=await request('/rest/v1/choir_members?select=role&limit=1');
-    if(!['admin','member'].includes(me?.role)){clear();throw Error('该账号不在团员名单中，请联系管理员。')}
-    role=me.role;view();
+    await api.profile();
+    if(role==='admin')choices();
     $('choirList').replaceChildren();
     const rows=await request('/rest/v1/choir_scores?select=id,title,created_at&order=created_at.desc');
     for(const row of rows){
@@ -84,18 +119,19 @@
   $('signIn').onsubmit=e=>{
     e.preventDefault();
     task(async()=>{
-      const email=$('choirEmail').value.trim(),password=$('choirPass').value;
-      $('choirPass').value='';say('正在登录…');
-      try{
-        const session=await request('/auth/v1/token?grant_type=password',{email,password});
-        if(!session.access_token)throw Error('登录失败。');
-        token=session.access_token;
-        await refresh();
-      }catch(e){clear();throw e}
+      const password=$('choirPass').value,initial=creating?$('initialCode').value:null;
+      if(creating&&password!==$('repeatPass').value)throw Error('两次输入的密码不一致。');
+      $('accountStatus').textContent=creating?'正在验证初始码…':'正在登录…';
+      const keep=$('rememberMe').checked;
+      const me=await api.login($('studentId').value,password,initial,keep);
+      clearInputs();
+      $('accountStatus').textContent=keep&&!me.remember?'本机禁用存储，登录仅本次有效。':creating?'账号已创建，初始码已失效。':'登录成功。';
+      if(!$('choir').hidden)await refresh();
     });
   };
-  $('leaveChoir').onclick=()=>task(async()=>{
-    try{await request('/auth/v1/logout?scope=local',{})}finally{clear()}
+  $('leaveChoir').onclick=$('signOut').onclick=()=>task(async()=>{
+    authMode(false);$('studentId').value='';$('rememberMe').checked=false;
+    await api.logout();$('accountStatus').textContent='已退出本机登录。';
   });
   $('reloadChoir').onclick=()=>task(refresh);
   $('publishScore').onsubmit=e=>{
@@ -118,6 +154,6 @@
     };
     box.showModal();
   };
-  window.addEventListener('pagehide',clear);
   view();
+  if(api.linked)task(async()=>{if(await api.restore()&&!$('choir').hidden)await refresh()});
 })();
