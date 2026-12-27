@@ -1,0 +1,281 @@
+/* 拾谱 • 演练厅 */
+body{--wine:#412657;--plum:#593577;--goldInk:#875821;--trim:#c59a60;--linen:#f4f2ed;--sheet:#fffcf5;--rule:#dcd4c8;--muted:#685d70;--ease:cubic-bezier(.22,1,.36,1);--rail:108px}
+body:not(.atHome){background:var(--linen) url(grain.svg);background-blend-mode:soft-light;color:#312737}
+body:not(.atHome):before{content:"";position:fixed;inset:0;pointer-events:none;background:var(--linen);opacity:.83;z-index:-1}
+.etch{width:20px;height:20px;flex:none;vertical-align:middle}
+body:not(.atHome) header{background:#fbf9f4;color:var(--wine);box-shadow:none;border-bottom:1px solid var(--rule)}
+body:not(.atHome) .top{width:100%;max-width:none;min-height:60px;height:auto;padding:8px 24px;gap:20px;flex-wrap:nowrap}
+body:not(.atHome) .daily,body:not(.atHome) #clock{color:var(--muted);font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+body:not(.atHome) .daily{margin-left:auto}
+body:not(.atHome) #clock{border-color:var(--rule)}
+body:not(.atHome) .daily strong,body:not(.atHome) #localTime{color:var(--wine);font:600 16px "Segoe UI",sans-serif}
+body:not(.atHome) #myAccount{color:var(--wine);border:1px solid #c9bece;border-radius:30px;padding:8px 16px;font-size:14px;min-height:40px}
+body:not(.atHome) #myAccount:hover{background:#efebf2}
+body:not(.atHome) .windowControls{border-color:var(--rule)}
+body:not(.atHome) .windowControls button{color:var(--wine)}
+body:not(.atHome) .windowControls button:hover{background:#ede6ef}
+body:not(.atHome) #winclose:hover{background:#963d35;color:white}
+.crumb{display:flex;align-items:center;gap:16px;white-space:nowrap}
+.atHome .crumb{display:none}
+.crumb button,.crumb span,.crumb small{color:var(--goldInk)}
+.crumb button{font-size:14px;padding:8px 0;border:0;background:none}
+.crumb small{font:12px Georgia,serif;letter-spacing:.15em}
+.crumb strong{font:600 18px var(--song);letter-spacing:.06em}
+body:not(.atHome) #homeBack:after{display:none}
+body:not(.atHome) #homeBack small{display:none}
+body:not(.atHome) header :focus-visible{outline-color:#c0925b}
+body:not(.atHome) #signedDot{background:#9a602e}
+@media(min-width:881px){
+ body:not(.atHome){padding-left:var(--rail)}
+ body:not(.atHome) #homeBack,body:not(.atHome) #tabs{position:fixed;left:0;width:var(--rail);margin:0;display:flex;flex-flow:column nowrap;background:#382249;color:#fff8e8;align-items:center}
+ body:not(.atHome) #homeBack{top:0;border-radius:0;padding:14px 0 12px;justify-content:center;gap:8px;font:600 20px var(--song);letter-spacing:.16em;height:116px}
+ body:not(.atHome) #homeBack img{width:52px;height:52px;object-fit:cover;background:#fff9ec;filter:sepia(.15) brightness(1.1);border:2px solid #d4b787;transition:transform .4s var(--ease)}
+ body:not(.atHome) #homeBack:hover img{transform:scale(1.08)}
+ body:not(.atHome) #tabs{top:116px;height:calc(100dvh - 116px);padding:16px 10px;overflow:auto;scrollbar-width:thin;gap:6px;justify-content:flex-start}
+ #tabs:before,#tabs:after{content:"";height:1px;flex:none;width:64%;background:#dbbb82;opacity:.58;margin:0 auto 10px}
+ #tabs:after{margin:12px auto 0}
+ body:not(.atHome) #tabs button{display:flex;flex-flow:column;align-items:center;justify-content:center;gap:8px;width:100%;height:clamp(60px,9.8vh,88px);min-height:60px;flex-shrink:0;background:none;color:#f0e9f1;border:1px solid transparent;border-radius:8px;font:500 14px/1.3 "Microsoft YaHei UI",sans-serif;letter-spacing:.04em;padding:4px 0;position:relative;transition:color .3s var(--ease),background .3s var(--ease)}
+ #tabs button .etch{width:24px;height:24px;color:#d7c6e2;transition:transform .3s var(--ease)}
+ body:not(.atHome) #tabs button:hover{background:#ffffff13}#tabs button:hover .etch{transform:translateY(-2px)}
+ body:not(.atHome) #tabs button.active{background:#593d6c;color:#ffe3ad;border-color:#c9a56888}
+ #tabs button.active .etch{color:#ffdc9c}
+ #tabs button.active:after{content:"";position:absolute;left:-11px;width:4px;height:36px;background:#e0b574}
+}
+body:not(.atHome):not(.bookMode) main.wrap{width:100%;max-width:1500px;padding:32px clamp(24px,3.2vw,56px) 44px;margin:0 auto}
+body:not(.bookMode) .layout{grid-template-columns:minmax(0,1fr) clamp(264px,23vw,320px);gap:clamp(28px,3vw,56px)}
+body:not(.atHome) main article,body:not(.atHome) main .mic{border:0;box-shadow:none;background:transparent;border-radius:0;padding:0}
+body:not(.bookMode) .layout>aside{grid-row:auto;padding:4px 0 0 clamp(20px,2.3vw,40px);border-left:1px solid var(--rule)}
+main h1,dialog h2,main h2{font-family:var(--song);font-weight:600;color:var(--wine);letter-spacing:.04em;text-wrap:balance}
+main h2,dialog h2{font-size:20px}
+main h1,#lessonTitle{font-size:36px;line-height:1.25}
+main p,dialog p{text-wrap:pretty;color:var(--muted);font-size:14px;line-height:1.7}
+main button,dialog button{font-size:14px;min-height:40px;color:var(--wine);border-color:#d6cdd5;background:transparent;border-radius:8px;padding:8px 16px;transition:transform .28s var(--ease),background .28s var(--ease),box-shadow .28s var(--ease)}
+main button:not(:disabled):active,dialog button:not(:disabled):active{transform:scale(.97)}
+main button:hover,dialog button:hover{background:#f0eaf1}
+main button.primary,dialog button.primary{background:var(--plum);color:#fffdf4;border-color:var(--plum);font-weight:600}
+main button.primary:hover,dialog button.primary:hover{background:#44215d;box-shadow:0 4px 12px #3e224421}
+#tag,.eyebrow,#lessonTag{font:600 12px "Microsoft YaHei UI",sans-serif;color:var(--goldInk);letter-spacing:.16em}
+.eyebrow:before{width:7px;height:7px;background:var(--trim);transform:rotate(45deg);margin:0 4px}
+#title{margin:8px 0 0;font-size:36px;font-weight:600;line-height:1.3}
+#desc{margin:8px 0 0;font-size:14px;color:#61566a}
+.workTitle{gap:12px}
+#new{border-radius:28px;display:flex;align-items:center;gap:8px;flex:none;padding:8px 16px;font-size:14px;background:#ffffff66}
+#new:hover{background:#fff}#new .etch{width:16px;transition:transform .6s var(--ease)}#new:hover .etch{transform:rotate(130deg)}
+main .paper,#lesson .paper{background:var(--sheet);border-radius:3px;border:1px solid #cfb48d;box-shadow:0 6px 16px #5440250a,0 2px 2px #5440250c;position:relative;isolation:isolate}
+body:not(.bookMode) main .paper{margin:24px 0 0;padding:20px 24px 16px}
+main .paper:before{inset:0;background:url(grain.svg);opacity:.04;filter:none}
+.filigree{position:absolute;pointer-events:none;inset:5px;border:1px solid #ddc8a977;z-index:-1}
+.filigree:before,.filigree:after{position:absolute;content:"";height:7px;width:7px;border:1px solid #ba8b53;background:var(--sheet);transform:rotate(45deg);top:-4px;left:-4px}
+.filigree:after{top:auto;left:auto;bottom:-4px;right:-4px}
+.flourish{position:absolute;top:-12px;left:50%;transform:translateX(-50%);width:112px;background:var(--sheet);color:#b17a3d}
+.meta{font:600 14px "Microsoft YaHei UI",sans-serif;color:#795024;letter-spacing:.05em}
+#tempo{font:600 16px Georgia,serif}
+body[data-section="0"] #score{min-height:clamp(184px,24vh,286px);min-width:0;grid-template-columns:minmax(0,1fr)}
+body[data-section="0"] #score svg{width:min(100%,650px);overflow:visible}
+body:not(.bookMode) #score{grid-template-columns:minmax(0,1fr)}
+body:not(.bookMode) #score svg{max-width:100%}
+#status{color:#584367;font-size:14px;min-height:44px;margin:0;padding:14px 0;font-weight:500;text-align:center}
+#status:before{content:"";width:6px;height:6px;display:inline-block;background:#b2854b;border-radius:50%;margin:0 9px 2px 0}
+main .transport{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
+.transport button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;white-space:nowrap;border-radius:24px;background:#fffdf88c;font-size:14px;padding:10px clamp(12px,1.35vw,24px)}
+.transport #go{font-size:16px;min-width:152px;color:#fff8ed;letter-spacing:.025em;box-shadow:0 5px 12px #46235a1a}
+.transport #halt .etch{fill:currentColor;width:16px}
+.transport #halt{color:#716473}
+.left .row.line{padding:16px 0 0;margin:24px 0 0;border-color:var(--rule)}
+#marks{display:flex;gap:8px}
+#marks button{margin:0;min-height:40px}
+#pass{color:#503069;background:#e7e0ed;border:1px solid #d7cbdf}
+#pass:hover{background:#dacde7}
+#show{padding-left:0;color:#694283}
+body:not(.atHome) main .mic{margin:24px 0 0;padding:20px 0 0;border-top:1px solid var(--rule)}
+.mic h2,.settings h2{display:flex;align-items:center;gap:10px}
+.mic .etch,.settings .etch{color:#966331}
+#feedback{margin:4px 0;color:var(--muted)}
+#mic{border-radius:24px}
+.settings>.row:first-child{padding:0 0 16px;border-bottom:1px solid var(--rule)}
+.settings label,#account label,#audioPanel label{color:#4d4254;font-size:14px;font-weight:500}
+.settings label{margin-top:16px}
+.settings select,dialog select,dialog input:not([type=checkbox],[type=range],[type=file]),#lessonSearch,#findScore{padding:10px 12px;border:1px solid #d6cfc5;background:#fffcf6;color:#362842;border-radius:6px;font-size:14px;min-height:42px}
+.settings select:hover{border-color:#a68662}
+.bpmSetting{margin-top:20px;color:#4d4254;font-size:14px}
+#speedText{font:600 16px Georgia,serif;color:var(--wine)}
+.speedbar{display:flex;align-items:center;gap:12px;margin-top:12px}
+.speedbar button{min-height:32px;width:32px;flex:none;font:20px/1 Georgia,serif;padding:0;background:#fffcf6;border:1px solid #d5c9b7;border-radius:50%}
+#speed{margin:0;min-width:0}
+.settings .checks{border-color:var(--rule);margin-top:20px;padding-top:8px;display:flex;flex-direction:column;gap:0}
+.settings .checks label,.settings label.inline:has(#drum){margin:0;display:flex;align-items:center;flex-direction:row-reverse;justify-content:space-between;min-height:40px;gap:12px}
+.settings .checks input,#drum{appearance:none;width:38px;height:22px;background:#c6bfc6;border-radius:12px;position:relative;cursor:pointer;margin:0;transition:background .2s var(--ease)}
+.settings .checks input:before,#drum:before{content:"";position:absolute;top:3px;left:3px;background:white;width:16px;height:16px;border-radius:50%;transition:transform .24s var(--ease)}
+.settings .checks input:checked,#drum:checked{background:var(--plum)}
+.settings .checks input:checked:before,#drum:checked:before{transform:translateX(16px)}
+body:not(.atHome) main .note{padding-top:20px;border-top:1px solid #ccba9f;margin-top:24px}
+.note h2{font-size:16px}.note .line{border-color:var(--rule)}
+.note p{font-size:13px;margin:8px 0 12px}
+#elapsed{font:600 20px Georgia,serif;letter-spacing:.03em;color:var(--plum)}
+footer{font-size:12px;letter-spacing:.04em;color:#746a71}
+#choirMark{font-size:12px;color:#61437299;background:var(--linen);padding:2px 6px}
+#rhSwitch,#shelfTabs,.accountTabs{border:0;background:#e8e2eb;border-radius:8px;padding:4px;gap:4px}
+#rhSwitch button,#shelfTabs button,.accountTabs button{border:0;border-radius:6px;color:#574260;background:transparent;min-height:40px}
+#rhSwitch button[aria-pressed=true],#shelfTabs button[aria-pressed=true],.accountTabs button[aria-pressed=true]{background:#fffdf7;color:var(--wine);box-shadow:0 1px 5px #2c183a19}
+#tapPanel{border-radius:8px;background:#e9e2ed;border:none}#tap{border-radius:8px}
+#tap:not(:disabled){background:var(--plum);color:#fff}
+#tap.flash{background:#965c23}
+
+/* 曲目目录与课堂 */
+#library{width:100%;max-width:1120px;margin:0 auto}
+.shelfHero{position:relative;isolation:isolate;padding:8px 0 24px;overflow:hidden}
+.shelfHero h1{margin:8px 0 0}
+.libraryArt{position:absolute;z-index:-1;width:45%;top:0;left:30%;opacity:.74}
+#shelfTabs{margin:0 0 24px}
+#localArea #dropScore,#choir{border-radius:4px;background:#fffaf0;border:1px solid #cfb68d;outline:1px solid #e3cfaf;outline-offset:-6px;padding:28px;box-shadow:none}
+#dropScore.over{background:#f5e3c9}
+#dropScore svg{filter:sepia(.42)}
+#localArea .shelf{margin:36px 0 12px}
+#books,#localArea .sample{box-shadow:none;border-radius:0;background:transparent;border:0;border-top:1px solid #cfbb9f}
+#books>.song,#localArea .sample{padding:20px 4px;gap:12px}
+#localArea .sample b,.song strong{font:600 18px var(--song);color:var(--wine)}
+#books .song:hover{background:#fffcf6}
+#accessLabel{color:#69471d;background:#f4e6ce}
+body.bookMode:not(.scoreFocus) main .left>article:first-child{background:none;padding:0 4px}
+body.bookMode .flourish{display:none}
+body.bookMode .settings{padding:16px}
+body.bookMode .transport{padding-block:8px}
+body.bookMode:not(.scoreFocus) .left article:first-child>.buttons{background:var(--linen);box-shadow:0 -4px 8px #f4f2ed}
+body.bookMode #title{font-size:24px}
+body.scoreFocus main .left article:first-child{background:var(--linen)}
+body.scoreFocus header{z-index:4}
+#classroom{gap:32px;grid-template-columns:minmax(204px,26%) minmax(0,1fr)}
+#classroom #contents{box-shadow:none;border:0;border-right:1px solid #d8ccb9;border-radius:0;background:transparent;padding:0 24px 0 0;min-width:0}
+#contents>.row{padding:0;flex-wrap:wrap}
+#learnProgress{height:4px;accent-color:var(--plum)}
+#lessonIndex h3{color:#94632b;font-size:14px;margin:22px 0 8px}
+#lessonIndex button{padding:10px;font-size:14px;color:#5f5366;border-radius:5px;min-height:40px}
+#lessonIndex button[aria-current=true]{background:#513568;color:#fffbef}
+#lesson{min-width:0}
+#lessonTitle{font-size:30px;margin:20px 0 12px}
+#intro,#lessonBody p{font-size:16px;line-height:1.85;color:#473c4d}
+#lesson #quickCheck{border:1px solid #dacde0;border-radius:6px;background:#eee9f1;padding:20px}
+#lesson .paper .row{gap:8px}
+#lesson #hearExample{white-space:nowrap}
+#lesson #exampleScore{overflow-x:auto}
+#lesson #lessonBody strong{color:var(--wine)}
+dialog:not(#adminWindow),#account,#audioPanel{border-radius:10px;padding:24px;background:#faf8f1;border:1px solid #b49870;box-shadow:0 24px 84px #2e173442}
+dialog::backdrop{background:#2c173960;backdrop-filter:blur(4px)}
+#account .who{border-radius:6px;background:#eae3ef;border:0;gap:16px}
+#account .who strong{font:600 18px var(--song);color:var(--wine)}
+#account #devices{background:#eee8df;color:#523759;border:1px solid #d3c1ac;border-radius:6px}
+#account #devices span{font-weight:400}
+#account dl{padding:4px 0}
+#accountClose,#closeAudio{border:0;background:none;color:#6a497f}
+#account .terms p{color:#594e60}
+#account .terms{border-color:#d8c9b2}
+#account label input:not([type=checkbox]){width:100%}
+#account .accountTabs{display:flex}
+#account .accountTabs button{flex:1}
+#account #submitAuth{min-height:46px}
+#adminWindow{background:#f5f2ec;border-radius:8px}
+@media(min-width:881px) and (max-height:690px){
+ body:not(.atHome) #homeBack{height:80px;font-size:16px;gap:2px}
+ body:not(.atHome) #homeBack img{width:36px;height:36px}
+ body:not(.atHome) #tabs{top:80px;height:calc(100dvh - 80px);gap:2px;padding-block:6px}
+ body:not(.atHome) #tabs button{height:58px;min-height:54px;gap:4px}
+ body:not(.atHome):not(.bookMode) main.wrap{padding-top:20px}
+ body[data-section="0"] #score{min-height:144px}
+ body[data-section="0"] #score svg{width:min(100%,510px)}
+}
+@media(min-width:881px) and (max-width:1120px){
+ body{--rail:90px}body:not(.atHome) #tabs{padding-inline:5px}
+ body:not(.atHome) #tabs button.active:after{left:-6px}
+ body:not(.atHome):not(.bookMode) main.wrap{padding-inline:24px}
+ body:not(.bookMode) .layout{grid-template-columns:minmax(0,1fr) 238px;gap:20px}
+ body:not(.bookMode) .layout>aside{padding-left:18px}
+ .transport #go{min-width:120px}
+ .transport button{padding-inline:12px;gap:6px}
+ .crumb small{display:none}
+ #classroom{gap:20px}
+ #classroom #contents{padding-right:16px}
+}
+@media(max-width:880px){
+ .crumb{display:none}
+ body:not(.atHome) .top{flex-wrap:wrap;gap:4px 12px;padding:6px 16px}
+ body:not(.atHome) #tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:0;gap:4px;order:5;width:100%;height:auto}
+ body:not(.atHome) #tabs button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;color:var(--wine);font-size:14px;padding:6px 0;min-height:52px;margin:0}
+ body:not(.atHome) #tabs button.active{background:var(--wine);color:#fff7e1}
+ body:not(.atHome) #homeBack{color:var(--wine);font-size:20px}
+ body:not(.atHome) #homeBack img{width:36px;height:36px}
+ body:not(.atHome):not(.bookMode) main.wrap{padding:24px}
+ body:not(.bookMode) .layout{grid-template-columns:minmax(0,1fr);gap:24px}
+ body:not(.bookMode) .layout>aside{border:0;border-top:1px solid var(--rule);padding:24px 0 0}
+ #classroom{display:block}
+ #classroom #contents{position:static;border:0;padding:0;margin-bottom:24px}
+ #lessonIndex{max-height:160px;min-height:0}
+ #lessonIndex h3{margin-top:8px}
+ #lessonTitle{margin-top:12px}
+}
+@media(max-width:600px){
+ body:not(.atHome) .top{padding-inline:12px;gap:4px 8px}
+ body:not(.atHome) #clock{display:none}
+ body:not(.atHome) .daily{font-size:12px;gap:4px}
+ body:not(.atHome) #myAccount{font-size:14px;padding-inline:12px}
+ body:not(.atHome) #tabs{gap:1px}
+ body:not(.atHome) #tabs button{font-size:12px;letter-spacing:0;min-width:0;border-radius:5px}
+ body:not(.atHome) #tabs .etch{width:20px;height:20px}
+ body:not(.atHome):not(.bookMode) main.wrap{padding:20px 16px 40px}
+ #title,#lessonTitle,main h1{font-size:24px}
+ #new{padding:8px 12px}
+ body:not(.bookMode) main .paper{padding:16px 12px 8px}
+ body[data-section="0"] #score{min-height:144px}
+ .flourish{width:82px;top:-8px}
+ #status{font-size:14px}
+ .meta,#tempo{font-size:13px}
+ main .transport{gap:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .transport button{padding:8px 0;font-size:14px;gap:5px;min-height:44px}
+ .transport #go{grid-column:1/-1}
+ .transport #bridge{grid-row:3;grid-column:1/-1}
+ .transport button .etch{width:16px}
+ .transport:has(#listen[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #marks button,#mic{padding-inline:12px}
+ .left .row.line{margin-top:16px;padding-top:12px}
+ body:not(.atHome) main .mic{margin-top:16px;padding-top:12px}
+ .mic h2,.settings h2{font-size:18px}
+ body.bookMode .settings{padding:12px 0}
+ #localArea #dropScore,#choir{padding:20px}
+ .shelfHero{padding:0 0 16px}
+ .libraryArt{display:none}
+ #shelfTabs button{font-size:14px}
+ #account,#audioPanel,dialog:not(#adminWindow){padding:16px}
+ #account .who strong{font-size:16px}
+ #account #devices{padding:10px;gap:8px}
+ #account .who img{width:44px;height:44px}
+ #lesson .paper .row{flex-wrap:wrap}
+}
+@media(max-width:360px){
+ body:not(.atHome) .top{padding-inline:6px}
+ body:not(.atHome) #tabs button{font-size:12px;padding:4px 0}
+ body:not(.atHome):not(.bookMode) main.wrap{padding-inline:12px}
+ #new .etch,.transport .etch{display:none}
+ #marks button{padding:6px 8px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+
+body:not(.atHome) #choirMark{position:static;display:block;margin:24px auto 0;text-align:center;padding:0;background:none;color:#7b6b7d;font-size:12px}
+body.scoreFocus #choirMark{display:none}
+#classroom #contents{grid-row:auto}
+#classroom #lesson{border:none;background:none;padding:0;box-shadow:none}
+#shelfTabs button{flex:1;justify-content:center}
+body[data-section="0"] #score svg{width:min(100%,626px)!important;height:auto!important}
+body:not(.atHome) header .crumb button:hover{color:#4e2e67;text-decoration:underline}
+@media(max-width:600px){
+ .left article:first-child>.buttons.transport{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .left article:first-child>.buttons.transport:has(#listen[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .left article:first-child>.buttons.transport button{width:100%;padding:8px 0;min-width:0}
+ #desc{min-height:0}
+ .transport button{white-space:nowrap}
+ #classroom #lessonTag{font-size:12px;letter-spacing:0}
+ #classroom #trainLesson{font-size:12px;padding-inline:8px}
+}
+@media(max-width:880px){.desktop:not(.atHome) .top{min-height:auto}.desktop:not(.atHome) #tabs{padding:0}.desktop:not(.atHome) #tabs button{min-height:44px}}
+@media(max-width:740px){.desktop:not(.atHome) .daily{display:none}.desktop:not(.atHome) #myAccount{margin-left:auto}}
+@media(min-width:881px) and (max-width:1100px){body:not(.atHome) .top{gap:10px;padding-inline:16px}}
+

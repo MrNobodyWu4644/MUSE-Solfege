@@ -8,7 +8,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyTitle("拾谱 · 合唱视唱练耳")]
 [assembly: AssemblyProduct("拾谱 MUSE")]
-[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
 class Launcher {
     public static readonly string Folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"solfege");
     public static readonly string Runtime=Path.Combine(Folder,"runtime");
@@ -37,7 +37,7 @@ class PracticeWindow : Form {
     [DllImport("user32.dll")] static extern int GetDoubleClickTime();
     long lastDrag;
     public PracticeWindow(){
-        Text="拾谱 · 合唱视唱练耳 2.6";
+        Text="拾谱 · 合唱视唱练耳 2.7";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle=FormBorderStyle.None;
         StartPosition=FormStartPosition.CenterScreen;
@@ -45,7 +45,7 @@ class PracticeWindow : Form {
         float scale;using(var g=Graphics.FromHwnd(IntPtr.Zero)){scale=g.DpiX/96f;}
         MinimumSize=new Size(Math.Min(area.Width,740),Math.Min(area.Height,490));
         Size=new Size(Math.Min(area.Width,(int)(1260*scale)),Math.Min(area.Height,(int)(880*scale)));
-        BackColor=Color.FromArgb(93,55,126);web.DefaultBackgroundColor=BackColor;
+        BackColor=Color.FromArgb(231,230,227);web.DefaultBackgroundColor=BackColor;
         web.Dock=DockStyle.Fill;Controls.Add(web);
     }
     protected override async void OnShown(EventArgs args){
@@ -71,6 +71,7 @@ class PracticeWindow : Form {
             core.WebMessageReceived+=(s,e)=>{
                 if(e.Source!=Page)return;
                 string action=e.TryGetWebMessageAsString();
+                if(action=="source"){try{System.Diagnostics.Process.Start("https://github.com/MrNobodyWu4644/MUSE-Solfege");}catch{}return;}
                 if(action.StartsWith("omr:")){omr.Handle(action,core);return;}
                 if(action=="close"){BeginInvoke(new Action(Close));return;}
                 if(action=="min")WindowState=FormWindowState.Minimized;

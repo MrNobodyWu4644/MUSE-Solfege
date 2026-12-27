@@ -1,6 +1,7 @@
 'use strict';
 if (window.chrome?.webview && location.hostname==='muse-solfege.example') {
   const host=window.chrome.webview;
+  $('sourceCode').onclick=e=>{e.preventDefault();host.postMessage('source')};
   document.body.classList.add('desktop');
   const bar=document.querySelector('header'),topRow=bar.querySelector('.top');
   const controls=document.createElement('div');controls.className='windowControls';

@@ -145,7 +145,7 @@ function render(){
   const vf=Vex.Flow,renderer=new vf.Renderer(el,vf.Renderer.Backends.SVG);
   const {bars,part,notes}=ex,clef=part===3?'bass':'treble';
   const width=el.clientWidth||680,single=bars.length===1,cols=single?1:width<590?1:2;
-  const w=single?Math.min(width,420):Math.max(320,width),rh=$('names').checked?150:132,h=single?154:rh*bars.length/cols;
+  const w=single?Math.max(290,Math.min(width,506)):Math.max(320,width),rh=$('names').checked?150:132,h=single?154:rh*bars.length/cols;
   renderer.resize(w,h);const ctx=renderer.getContext();ctx.setFillStyle('#2b2236');ctx.setStrokeStyle('#2b2236');
   let index=0;
   bars.forEach((bar,j)=>{
@@ -300,8 +300,9 @@ $('redo').onclick=()=>{mark(false);play('go')};
 $('review').onclick=()=>fresh(daily.miss[0]);
 $('show').onclick=()=>{$('hint').hidden=!$('hint').hidden;$('show').textContent=$('hint').hidden?'查看提示':'收起提示'};
 window.addEventListener('keydown',e=>{
-  if(mode===6||document.querySelector('dialog[open],:popover-open')||mode===5&&!Book.opened())return;
+  if(document.body.classList.contains('atHome')||mode===6||document.querySelector('dialog[open],:popover-open')||mode===5&&!Book.opened())return;
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT'].includes(e.target.tagName))return;
+  if(e.code==='Space'&&e.target.closest('.speedbar'))return;
   if(e.code==='Space'){e.preventDefault();isPlaying?stop():play('go')}
   if(e.code==='KeyN'&&mode!==5)fresh();
   if(e.code==='KeyR')play('demo');
