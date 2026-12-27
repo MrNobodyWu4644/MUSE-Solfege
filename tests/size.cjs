@@ -4,7 +4,7 @@ const b=await chromium.launch({channel:'msedge',headless:true});
 try{
  const p=await b.newPage({viewport:{width:1200,height:850}});p.on('pageerror',e=>console.log(e.stack));p.setDefaultTimeout(3500);
  await p.goto(require('url').pathToFileURL(require('path').resolve(process.argv[2]||'solfege/index.html')).href);
- const show=async()=>{await p.evaluate(()=>document.body.classList.add('desktop'));await p.click('#tabs button[data-mode="5"]');await p.click('#sample')};
+ const show=async()=>{await p.evaluate(()=>document.body.classList.add('desktop'));await p.click('body.atHome [data-entry="5"],body:not(.atHome) #tabs button[data-mode="5"]');await p.click('#sample')};
  const check=async()=>{const s=await p.evaluate(()=>{const el=$('score'),svg=el.querySelector('svg');return [el.clientWidth,el.clientHeight,el.scrollWidth,ex.columns,drawn.length,svg.clientWidth,svg.clientWidth/svg.viewBox.baseVal.width]});console.log(s);assert.equal(s[0],s[2]);assert.equal(s[4],29);return s};
  await show();await p.check('#showChoir');await p.check('#showPiano');
  const start=await check();await p.screenshot({path:'work/ear-test/normal.png'});

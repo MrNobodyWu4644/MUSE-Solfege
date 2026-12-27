@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=requ
  await p.goto(pathToFileURL(path.resolve(process.argv[2]||'solfege/index.html')).href);
  p.setDefaultTimeout(5000);
  const shot=n=>p.screenshot({path:'work/ear-test/'+n+'.png'});
- const open=async()=>{await p.evaluate(()=>document.body.classList.add('desktop'));await p.click('#tabs button[data-mode="5"]')};
+ const open=async()=>{await p.evaluate(()=>document.body.classList.add('desktop'));await p.click('body.atHome [data-entry="5"],body:not(.atHome) #tabs button[data-mode="5"]')};
  const file=(name,xml)=>p.setInputFiles('#fileScore',{name,mimeType:'application/xml',buffer:Buffer.from(xml)});
  await open();await p.click('#sample');await p.selectOption('#voiceScore','2');await p.check('#names');
  console.log('sample',await p.evaluate(()=>[ex.music.tracks.map(t=>t.name),drawn.length,ex.notes.length,$('status').innerText]));
@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=requ
  const totals=[];
  for(const setting of ['full','root','off']){
    await p.selectOption('#pianoMode',setting);await p.evaluate(()=>window.oscCount=0);
-   await p.click('#listen');await p.waitForFunction(()=>isPlaying);await p.waitForTimeout(80);
+   await p.click('#listen');await p.waitForFunction(()=>isPlaying&&oscCount>0);await p.waitForTimeout(80);
    totals.push(await p.evaluate(()=>oscCount));await p.click('#halt');
  }
  console.log('oscillators with full, root, off',totals);
@@ -63,14 +63,14 @@ const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=requ
   await p.click('#pagePrev');assert.equal(await p.evaluate(()=>drawn.length),40);
  }
  await p.click('#tabs button:first-child');assert(await p.isVisible('#typeLabel'));assert(await p.evaluate(()=>mode===0&&drawn.length===2));
- await p.click('#tabs button[data-mode="4"]');
+ await p.click('body.atHome [data-entry="4"],body:not(.atHome) #tabs button[data-mode="4"]');
  await p.evaluate(()=>{window.hits=0;const f=playTap;playTap=(...args)=>{hits++;f(...args)}});
  await p.click('#go');await p.waitForFunction(()=>!!tapRun);
  await p.keyboard.press('f');await p.keyboard.press('j');await p.click('#tap');assert.equal(await p.evaluate(()=>hits),3);
  await p.uncheck('#drum');await p.keyboard.press('f');assert.equal(await p.evaluate(()=>hits),3);
  const drum=await p.evaluate(async()=>{const ctx=new OfflineAudioContext(1,9600,48000);playTap(ctx,ctx.destination);const arr=(await ctx.startRendering()).getChannelData(0);return [Math.max(...arr),Math.max(...arr.slice(4600))]});
  console.log('drum',drum);assert(drum[0]>.04&&drum[0]<.08&&drum[1]===0);
- await p.click('#halt');await p.reload();await p.click('#tabs button[data-mode="4"]');assert(!(await p.isChecked('#drum')));
+ await p.click('#halt');await p.reload();await p.click('body.atHome [data-entry="4"],body:not(.atHome) #tabs button[data-mode="4"]');assert(!(await p.isChecked('#drum')));
  assert.deepEqual(errors,[]);console.log('PASS');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -15,6 +15,7 @@ const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=requ
    });
  }
 
+ await p.route("**/choir-config.js",r=>r.fulfill({contentType:"text/javascript",body:"window.choirConfig={url:\u0027https://mock.supabase.co\u0027,publishableKey:\u0027sb_publishable_demo\u0027}"}));
  await p.goto(url);
  await p.evaluate(()=>{
    save('prefs',{mode:3});
@@ -22,7 +23,7 @@ const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=requ
  });
  await p.reload();
  assert.deepEqual(await p.evaluate(()=>[mode,daily.miss.length,document.querySelectorAll('#tabs button').length]),[0,0,6]);
- const library=()=>p.click('[data-mode="5"]');
+ const library=()=>p.click('body.atHome [data-entry="5"],body:not(.atHome) [data-mode="5"]');
  await library();await p.click('#cloudTab');
  assert(await p.isVisible('#toLogin')&&!await p.isVisible('#choirPass'));
  await p.click('#localTab');
